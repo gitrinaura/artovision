@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ARTOVISION — Live Session</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="live-session.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="index.html">
+            <span class="brand-mark">
+                <i></i><i></i><i></i>
+            </span>
+            <span>ARTO<span class="brand-light">VISION</span></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+
+        <nav class="main-nav">
+
+            <a class="nav-link" href="index.html">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+
+            <a class="nav-link active" href="live-session.html">
+                <span class="nav-icon">◉</span> Live Session
+            </a>
+
+            <a class="nav-link" href="#" data-page="Session History">
+                <span class="nav-icon">▤</span> Session History
+            </a>
+
+            <a class="nav-link" href="#" data-page="Music Discovery">
+                <span class="nav-icon">♫</span> Music Discovery
+            </a>
+
+            <a class="nav-link" href="#" data-page="Analytics">
+                <span class="nav-icon">⌁</span> Analytics
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="help-card">
+                <div class="help-icon">✦</div>
+                <strong>Need a little focus?</strong>
+                <p>Your next session is one click away.</p>
+                <a href="live-session.html" class="text-button">
+                    Start →
+                </a>
+            </div>
+
+            <a class="nav-link settings-link" href="#" data-page="Settings">
+                <span class="nav-icon">⚙</span> Settings
+            </a>
+
+            <div class="profile">
+                <div class="avatar">A</div>
+                <div class="profile-copy">
+                    <strong>Amanda Lee</strong>
+                    <span>Free account</span>
+                </div>
+                <span class="more">···</span>
+            </div>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <button class="mobile-menu" id="menuToggle">☰</button>
+
+            <div class="breadcrumb">
+                Workspace <span>/</span> Live Session
+            </div>
+
+            <div class="top-actions">
+                <button class="icon-button">♧<b></b></button>
+                <div class="top-avatar">A</div>
+            </div>
+
+        </header>
+
+        <!-- PAGE HEADING -->
+        <section class="live-heading">
+
+            <div>
+                <div class="eyebrow">
+                    <span class="eyebrow-dot"></span>
+                    REAL-TIME MONITORING
+                </div>
+
+                <h1>Live Focus Session</h1>
+
+                <p>
+                    Stay present. Let ARTOVISION help you find your focus.
+                </p>
+            </div>
+
+            <div class="session-status" id="sessionStatus">
+                <span class="status-dot"></span>
+                Not started
+            </div>
+
+        </section>
+
+        <!-- SESSION CONTENT -->
+        <section class="live-layout">
+
+            <!-- CAMERA PANEL -->
+            <article class="panel camera-panel">
+
+                <div class="panel-heading">
+
+                    <div>
+                        <h3>Visual monitoring</h3>
+                        <p>Camera-based eye tracking</p>
+                    </div>
+
+                    <span class="camera-label">
+                        <span class="status-dot"></span>
+                        CAMERA
+                    </span>
+
+                </div>
+
+                <!-- CAMERA VIEW -->
+                <div class="camera-container" id="cameraContainer">
+
+                    <video id="cameraVideo" autoplay muted playsinline></video>
+
+                    <div class="camera-placeholder" id="cameraPlaceholder">
+
+                        <div class="camera-placeholder-icon">◉</div>
+
+                        <h3>Ready to focus?</h3>
+
+                        <p>
+                            Activate your camera to begin visual monitoring.
+                        </p>
+
+                        <button class="primary-button" id="enableCamera">
+                            Enable Camera →
+                        </button>
+
+                    </div>
+
+                    <!-- CAMERA OVERLAY -->
+                    <div class="camera-overlay" id="cameraOverlay">
+
+                        <div class="camera-corner top-left"></div>
+                        <div class="camera-corner top-right"></div>
+                        <div class="camera-corner bottom-left"></div>
+                        <div class="camera-corner bottom-right"></div>
+
+                        <div class="tracking-indicator">
+                            <span class="pulse-dot"></span>
+                            Camera active
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- CAMERA FOOTER -->
+                <div class="camera-footer">
+
+                    <div class="camera-info">
+                        <span class="camera-info-icon">◉</span>
+                        <div>
+                            <strong id="cameraMessage">Camera not connected</strong>
+                            <span id="cameraSubMessage">
+                                Enable camera to start monitoring
+                            </span>
+                        </div>
+                    </div>
+
+                    <button class="small-button" id="cameraToggle">
+                        Enable
+                    </button>
+
+                </div>
+
+            </article>
+
+            <!-- RIGHT PANEL -->
+            <div class="monitoring-column">
+
+                <!-- FOCUS STATUS -->
+                <article class="panel focus-panel">
+
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Focus status</h3>
+                            <p>Your current attention level</p>
+                        </div>
+                        <span class="focus-symbol">✦</span>
+                    </div>
+
+                    <div class="focus-status-content">
+
+                        <div class="focus-circle" id="focusCircle">
+                            <div>
+                                <strong id="focusPercentage">--</strong>
+                                <span>ATTENTION</span>
+                            </div>
+                        </div>
+
+                        <div class="focus-description">
+                            <span class="focus-badge" id="focusBadge">
+                                Waiting
+                            </span>
+
+                            <h4 id="focusTitle">Ready to Start Your Session</h4>
+
+                            <p id="focusDescription">
+                                Your focus information will appear here
+                                once monitoring starts.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </article>
+
+                <!-- SESSION TIMER -->
+                <article class="panel timer-panel">
+
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Session duration</h3>
+                            <p>Time spent focusing</p>
+                        </div>
+                        <span class="timer-icon">◷</span>
+                    </div>
+
+                    <div class="timer-value" id="sessionTimer">
+                        00:00:00
+                    </div>
+
+                    <div class="timer-caption">
+                        Total session time
+                    </div>
+
+                </article>
+
+                <!-- MUSIC PANEL -->
+                <article class="panel music-panel">
+
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Adaptive music</h3>
+                            <p>Music recommendation</p>
+                        </div>
+                        <span class="music-icon">♫</span>
+                    </div>
+
+                    <div class="music-content">
+
+                        <div class="music-art">♫</div>
+
+                        <div class="music-details">
+                            <span class="music-category">
+                                FOCUS SOUNDTRACK
+                            </span>
+
+                            <strong id="musicTitle">
+                                Calm & Concentration
+                            </strong>
+
+                            <span id="musicDescription">
+                                Gentle ambient sounds
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <div class="music-status" id="musicStatus">
+                        <span class="pulse-dot"></span>
+                        Waiting for session
+                    </div>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- SESSION CONTROL -->
+        <section class="panel control-panel">
+
+            <div class="control-description">
+
+                <div class="control-icon">✦</div>
+
+                <div>
+                    <h3>Your focus journey starts here</h3>
+                    <p>
+                        Take your time. ARTOVISION is ready to accompany you.
+                    </p>
+                </div>
+
+            </div>
+            
+            <div class="control-buttons">
+
+                <button class="primary-button" id="startSession">
+                    ▶ Start Session
+                </button>
+
+                <button class="secondary-button" id="pauseSession" disabled>
+                    Ⅱ Pause
+                </button>
+
+                <button class="end-button" id="endSession" disabled>
+                    ■ End Session
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <span>© 2026 ARTOVISION</span>
+            <span>Made for a more mindful study routine <b>✦</b></span>
+        </footer>
+
+    </main>
+
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="live-session.js"></script>
+
+</body>
+</html>

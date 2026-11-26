@@ -47,6 +47,10 @@ function beginSession() {
 
 document
     .getElementById("startSession")
+    .addEventListener("click", startSession);
+
+document
+    .getElementById("startSession")
     .addEventListener("click", beginSession);
 
 document

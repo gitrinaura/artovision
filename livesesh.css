@@ -1,0 +1,606 @@
+
+/* ==============================
+   LIVE SESSION HEADING
+============================== */
+
+.live-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 35px 0 24px;
+}
+
+.live-heading h1 {
+    font: 700 26px "Plus Jakarta Sans", sans-serif;
+    letter-spacing: -1px;
+    margin: 10px 0 6px;
+}
+
+.live-heading p {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+}
+
+.session-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    font-size: 10px;
+    color: #8d8797;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    background: #c5c0cc;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.session-status.active .status-dot {
+    background: #83b393;
+    box-shadow: 0 0 0 4px #83b39320;
+}
+
+.session-status.paused .status-dot {
+    background: #d4a66f;
+}
+
+/* ==============================
+   MAIN GRID
+============================== */
+
+.live-layout {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 17px;
+    align-items: stretch;
+}
+
+.camera-panel {
+    padding: 20px;
+    min-width: 0;
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.camera-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #8c8798;
+    font-size: 9px;
+    letter-spacing: 1px;
+    font-weight: 700;
+}
+
+.camera-label .status-dot {
+    background: #c7c2cf;
+}
+
+/* ==============================
+   CAMERA VIEW
+============================== */
+
+.camera-container {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 410px;
+    margin-top: 18px;
+    border-radius: 12px;
+    background: #292536;
+    overflow: hidden;
+    position: relative;
+    display: grid;
+    place-items: center;
+}
+
+.camera-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+    transform: scaleX(-1);
+}
+
+.camera-container.camera-active video {
+    display: block;
+}
+
+.camera-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    color: white;
+}
+
+.camera-placeholder-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 17px;
+    background: #ffffff16;
+    border: 1px solid #ffffff24;
+    display: grid;
+    place-items: center;
+    font-size: 29px;
+    color: #d4c4ed;
+    margin-bottom: 16px;
+}
+
+.camera-placeholder h3 {
+    font: 600 16px "Plus Jakarta Sans", sans-serif;
+    margin: 0 0 8px;
+}
+
+.camera-placeholder p {
+    max-width: 260px;
+    color: #c0bacd;
+    font-size: 10px;
+    line-height: 1.6;
+    margin: 0 0 17px;
+}
+
+.camera-placeholder .primary-button {
+    padding: 11px 17px;
+}
+
+.camera-container.camera-active .camera-placeholder {
+    display: none;
+}
+
+/* Camera overlay */
+
+.camera-overlay {
+    display: none;
+    position: absolute;
+    inset: 13px;
+    pointer-events: none;
+}
+
+.camera-container.camera-active .camera-overlay {
+    display: block;
+}
+
+.camera-corner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-color: #d6c5f1;
+    border-style: solid;
+}
+
+.top-left {
+    top: 0;
+    left: 0;
+    border-width: 2px 0 0 2px;
+}
+
+.top-right {
+    top: 0;
+    right: 0;
+    border-width: 2px 2px 0 0;
+}
+
+.bottom-left {
+    bottom: 0;
+    left: 0;
+    border-width: 0 0 2px 2px;
+}
+
+.bottom-right {
+    bottom: 0;
+    right: 0;
+    border-width: 0 2px 2px 0;
+}
+
+.tracking-indicator {
+    position: absolute;
+    top: 10px;
+    left: 30px;
+    background: #302b3dcc;
+    color: white;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 9px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+/* ==============================
+   CAMERA FOOTER
+============================== */
+
+.camera-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 17px;
+    gap: 10px;
+}
+
+.camera-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.camera-info-icon {
+    width: 34px;
+    height: 34px;
+    background: var(--purple-soft);
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    color: var(--purple);
+}
+
+.camera-info div {
+    display: grid;
+    gap: 4px;
+}
+
+.camera-info strong {
+    font-size: 10px;
+}
+
+.camera-info span:last-child {
+    font-size: 9px;
+    color: var(--muted);
+}
+
+.small-button {
+    background: white;
+    border: 1px solid #e7e0ef;
+    color: var(--purple-dark);
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+/* ==============================
+   RIGHT MONITORING COLUMN
+============================== */
+
+.monitoring-column {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.monitoring-column .panel {
+    padding: 17px;
+}
+
+/* ==============================
+   FOCUS STATUS
+============================== */
+
+.focus-symbol {
+    color: #a995c8;
+    font-size: 19px;
+}
+
+.focus-status-content {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    margin-top: 20px;
+}
+
+.focus-circle {
+    width: 105px;
+    height: 105px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+        #e8e3ee 0deg,
+        #e8e3ee 360deg
+    );
+    display: grid;
+    place-items: center;
+    position: relative;
+}
+
+.focus-circle::before {
+    content: "";
+    position: absolute;
+    width: 83px;
+    height: 83px;
+    border-radius: 50%;
+    background: white;
+}
+
+.focus-circle div {
+    z-index: 1;
+    display: grid;
+    text-align: center;
+    gap: 2px;
+}
+
+.focus-circle strong {
+    font: 700 24px "Plus Jakarta Sans", sans-serif;
+}
+
+.focus-circle span {
+    font-size: 7px;
+    letter-spacing: 1px;
+    color: var(--muted);
+}
+
+.focus-description {
+    min-width: 0;
+}
+
+.focus-badge {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: #f1edf6;
+    color: #8b7ab8;
+    font-size: 8px;
+    font-weight: 700;
+}
+
+.focus-description h4 {
+    font: 700 13px "Plus Jakarta Sans", sans-serif;
+    margin: 9px 0 5px;
+}
+
+.focus-description p {
+    font-size: 9px;
+    line-height: 1.6;
+    color: var(--muted);
+    margin: 0;
+}
+
+/* ==============================
+   TIMER
+============================== */
+
+.timer-icon,
+.music-icon {
+    color: var(--purple);
+    font-size: 19px;
+}
+
+.timer-value {
+    font: 700 29px "Plus Jakarta Sans", sans-serif;
+    letter-spacing: 1px;
+    margin-top: 18px;
+}
+
+.timer-caption {
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+/* ==============================
+   ADAPTIVE MUSIC
+============================== */
+
+.music-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0 12px;
+}
+
+.music-art {
+    width: 49px;
+    height: 49px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #d9cce9, #f1dcd5);
+    display: grid;
+    place-items: center;
+    font-size: 25px;
+    color: white;
+}
+
+.music-details {
+    display: grid;
+    gap: 4px;
+}
+
+.music-category {
+    font-size: 7px;
+    letter-spacing: 1px;
+    color: var(--purple);
+    font-weight: 700;
+}
+
+.music-details strong {
+    font-size: 11px;
+}
+
+.music-details > span:last-child {
+    font-size: 9px;
+    color: var(--muted);
+}
+
+.music-status {
+    padding-top: 11px;
+    border-top: 1px solid var(--line);
+    color: #9b95a4;
+    font-size: 9px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+/* ==============================
+   SESSION CONTROL
+============================== */
+
+.control-panel {
+    margin-top: 17px;
+    padding: 17px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.control-description {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.control-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: var(--purple-soft);
+    color: var(--purple);
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+}
+
+.control-description h3 {
+    font: 700 12px "Plus Jakarta Sans", sans-serif;
+    margin: 0 0 5px;
+}
+
+.control-description p {
+    font-size: 9px;
+    color: var(--muted);
+    margin: 0;
+}
+
+.control-buttons {
+    display: flex;
+    gap: 9px;
+}
+
+.control-buttons button {
+    border-radius: 8px;
+    padding: 10px 13px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.control-buttons button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.control-buttons .secondary-button {
+    min-width: 90px;
+}
+
+.end-button {
+    background: #f8eeee;
+    border: 1px solid #f0dddd;
+    color: #b77c7c;
+}
+
+/* ==============================
+   RESPONSIVE
+============================== */
+
+@media (max-width: 1100px) {
+
+    .live-layout {
+        grid-template-columns: 1.2fr 1fr;
+    }
+
+    .focus-status-content {
+        gap: 10px;
+    }
+
+    .focus-circle {
+        width: 85px;
+        height: 85px;
+    }
+
+    .focus-circle::before {
+        width: 67px;
+        height: 67px;
+    }
+
+    .focus-circle strong {
+        font-size: 20px;
+    }
+}
+
+@media (max-width: 800px) {
+
+    .live-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .monitoring-column {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .music-panel {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 520px) {
+
+    .live-heading {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .live-heading h1 {
+        font-size: 21px;
+    }
+
+    .session-status {
+        font-size: 8px;
+        padding: 8px;
+    }
+
+    .camera-panel {
+        padding: 13px;
+    }
+
+    .monitoring-column {
+        grid-template-columns: 1fr;
+    }
+
+    .music-panel {
+        grid-column: auto;
+    }
+
+    .control-panel {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .control-buttons {
+        width: 100%;
+    }
+
+    .control-buttons button {
+        flex: 1;
+    }
+}
+
+#startSession {
+    padding: 10px 13px;
+    font-size: 10px;
+}
