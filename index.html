@@ -1,0 +1,470 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARTOVISION — Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="#">
+            <span class="brand-mark">
+                <i></i><i></i><i></i>
+            </span>
+            <span>ARTO<span class="brand-light">VISION</span></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+
+        <nav class="main-nav">
+            <a class="nav-link active" href="#">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+            <a class="nav-link" href="#">
+                <span class="nav-icon">◉</span> Live Session
+            </a>
+            <a class="nav-link" href="#">
+                <span class="nav-icon">▤</span> Session History
+            </a>
+            <a class="nav-link" href="#">
+                <span class="nav-icon">♫</span> Music Discovery
+            </a>
+            <a class="nav-link" href="#">
+                <span class="nav-icon">⌁</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="help-card">
+                <div class="help-icon">✦</div>
+                <strong>Need a little focus?</strong>
+                <p>Your next session is one click away.</p>
+                <button class="text-button" id="quickStart">
+                    Start →
+                </button>
+            </div>
+
+            <a class="nav-link settings-link" href="#">
+                <span class="nav-icon">⚙</span> Settings
+            </a>
+
+            <div class="profile">
+                <div class="avatar">A</div>
+                <div class="profile-copy">
+                    <strong>Amanda</strong>
+                    <span>Free account</span>
+                </div>
+                <span class="more">···</span>
+            </div>
+
+        </div>
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <button class="mobile-menu" id="menuToggle">☰</button>
+
+            <div class="breadcrumb">
+                Workspace <span>/</span> Dashboard
+            </div>
+
+            <div class="top-actions">
+                <button class="icon-button">♧<b></b></button>
+                <div class="top-avatar">A</div>
+            </div>
+
+        </header>
+
+
+        <!-- WELCOME -->
+        <section class="welcome-row">
+
+            <div>
+                <div class="eyebrow">
+                    <span class="eyebrow-dot"></span>
+                    YOUR PERSONAL STUDY SPACE
+                </div>
+
+                <h1>Welcome back, Amanda <span class="wave">✦</span></h1>
+
+                <p class="subheading">
+                    A little progress each day adds up. Ready to focus?
+                </p>
+            </div>
+
+            <div class="date-pill">
+                ◷ <span id="todayDate">Today</span>
+            </div>
+
+        </section>
+
+
+        <!-- HERO / START SESSION -->
+        <section class="hero-card">
+
+            <div class="hero-content">
+
+                <span class="hero-kicker">
+                    MAKE TIME FOR WHAT MATTERS
+                </span>
+
+                <h2>
+                    Start a new<br>
+                    <em>focus session.</em>
+                </h2>
+
+                <p>
+                    Track your visual attention while you study or work,
+                    and let ARTOVISION adapt to your session.
+                </p>
+
+                <button class="primary-button" id="startSession">
+                    <span>▶</span> Start Session <b>→</b>
+                </button>
+
+                <div class="hero-note">
+                    ✓ Camera permission required to begin
+                </div>
+
+            </div>
+
+            <!-- Decorative illustration -->
+            <div class="hero-art">
+
+                <div class="art-orbit orbit-one"></div>
+                <div class="art-orbit orbit-two"></div>
+
+                <div class="art-window">
+
+                    <div class="window-top">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <small>focus.space</small>
+                    </div>
+
+                    <div class="window-body">
+
+                        <div class="mini-eye">◉</div>
+
+                        <div class="mini-lines">
+                            <i></i>
+                            <i></i>
+                            <i></i>
+                        </div>
+
+                        <div class="mini-chart">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="floating-note note-top">
+                    ✦ Stay in your flow
+                </div>
+
+                <div class="floating-note note-bottom">
+                    <span class="pulse-dot"></span>
+                    Ready when you are
+                </div>
+
+                <div class="sparkle sparkle-one">✧</div>
+                <div class="sparkle sparkle-two">✦</div>
+
+            </div>
+        </section>
+
+
+        <!-- OVERVIEW HEADING -->
+        <section class="section-heading">
+
+            <div>
+                <h3>Your overview</h3>
+                <p>A snapshot of your recent activity</p>
+            </div>
+
+            <button class="period-select">
+                This week <span>⌄</span>
+            </button>
+
+        </section>
+
+
+        <!-- STATISTICS -->
+        <section class="stats-grid">
+
+            <!-- VISUAL ATTENTION -->
+            <article class="stat-card">
+
+                <div class="stat-top">
+                    <span class="stat-icon lavender">◉</span>
+                    <span class="trend positive">↗ 8.2%</span>
+                </div>
+
+                <div class="stat-label">
+                    Average visual attention
+                </div>
+
+                <div class="stat-value">
+                    86<span>%</span>
+                </div>
+
+                <div class="stat-foot">
+                    Compared to last week
+                </div>
+
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:86%"></div>
+                </div>
+
+            </article>
+
+
+            <!-- FOCUS TIME -->
+            <article class="stat-card">
+
+                <div class="stat-top">
+                    <span class="stat-icon peach">◷</span>
+                    <span class="trend positive">↗ 12%</span>
+                </div>
+
+                <div class="stat-label">
+                    Total focus time
+                </div>
+
+                <div class="stat-value">
+                    4h 15<span>m</span>
+                </div>
+
+                <div class="stat-foot">
+                    Across 6 sessions this week
+                </div>
+
+                <div class="mini-bars">
+                    <i></i><i></i><i></i><i></i>
+                    <i></i><i></i><i></i>
+                </div>
+
+            </article>
+
+
+            <!-- MUSIC -->
+            <article class="stat-card">
+
+                <div class="stat-top">
+                    <span class="stat-icon mint">♫</span>
+                    <span class="trend neutral">Most played</span>
+                </div>
+
+                <div class="stat-label">
+                    Your focus soundtrack
+                </div>
+
+                <div class="music-stat">
+
+                    <div class="album-art">♫</div>
+
+                    <div>
+                        <strong>Softly, Slowly</strong>
+                        <span>Ambient · Focus</span>
+                    </div>
+
+                </div>
+
+                <div class="stat-foot">
+                    Played for 2h 10m this week
+                </div>
+
+            </article>
+
+        </section>
+
+
+        <!-- BOTTOM CONTENT -->
+        <section class="bottom-grid">
+
+            <!-- ATTENTION CHART -->
+            <article class="panel attention-panel">
+
+                <div class="panel-heading">
+
+                    <div>
+                        <h3>Attention overview</h3>
+                        <p>Your visual attention over time</p>
+                    </div>
+
+                    <button class="dots-button">···</button>
+
+                </div>
+
+                <div class="chart-legend">
+                    <span>
+                        <i class="legend-purple"></i>
+                        Visual attention
+                    </span>
+
+                    <span class="muted-legend">
+                        Last 7 days
+                    </span>
+                </div>
+
+                <div class="chart-wrap">
+
+                    <div class="y-labels">
+                        <span>100%</span>
+                        <span>75%</span>
+                        <span>50%</span>
+                        <span>25%</span>
+                        <span>0%</span>
+                    </div>
+
+                    <div class="chart-area">
+
+                        <div class="chart-grid">
+                            <i></i><i></i><i></i><i></i><i></i>
+                        </div>
+
+                        <svg viewBox="0 0 600 180"
+                             preserveAspectRatio="none"
+                             aria-label="Illustrative visual attention chart">
+
+                            <defs>
+                                <linearGradient id="areaFill"
+                                    x1="0" x2="0" y1="0" y2="1">
+
+                                    <stop offset="0%"
+                                        stop-color="#9a83cb"
+                                        stop-opacity=".28"/>
+
+                                    <stop offset="100%"
+                                        stop-color="#9a83cb"
+                                        stop-opacity="0"/>
+
+                                </linearGradient>
+                            </defs>
+
+                            <path
+                                d="M0 75 C35 62 45 90 85 70 S140 55 170 67 S220 95 255 65 S310 48 340 58 S390 80 425 54 S475 40 510 52 S560 48 600 28 L600 180 L0 180 Z"
+                                fill="url(#areaFill)"/>
+
+                            <path
+                                d="M0 75 C35 62 45 90 85 70 S140 55 170 67 S220 95 255 65 S310 48 340 58 S390 80 425 54 S475 40 510 52 S560 48 600 28"
+                                fill="none"
+                                stroke="#8b7ab8"
+                                stroke-width="3"
+                                stroke-linecap="round"/>
+
+                            <circle cx="600" cy="28" r="5"
+                                fill="#8b7ab8"
+                                stroke="#fff"
+                                stroke-width="3"/>
+
+                        </svg>
+
+                        <div class="x-labels">
+                            <span>Mon</span>
+                            <span>Tue</span>
+                            <span>Wed</span>
+                            <span>Thu</span>
+                            <span>Fri</span>
+                            <span>Sat</span>
+                            <span>Sun</span>
+                        </div>
+
+                    </div>
+                </div>
+
+            </article>
+
+
+            <!-- MUSIC RECOMMENDATION -->
+            <article class="panel recommendation-panel">
+
+                <div class="panel-heading">
+
+                    <div>
+                        <h3>Made for your focus</h3>
+                        <p>A little soundtrack inspiration</p>
+                    </div>
+
+                    <button class="dots-button">···</button>
+
+                </div>
+
+                <div class="recommendation-art">
+
+                    <div class="record record-one"></div>
+                    <div class="record record-two"></div>
+                    <div class="record-center">♫</div>
+
+                    <span class="rec-spark">✧</span>
+
+                </div>
+
+                <div class="recommendation-copy">
+
+                    <span class="music-tag">EDITOR'S PICK</span>
+
+                    <h4>Find your quiet place</h4>
+
+                    <p>
+                        Gentle sounds to help you settle into
+                        a focused flow.
+                    </p>
+
+                </div>
+
+                <button class="secondary-button" id="exploreMusic">
+                    Explore music <span>→</span>
+                </button>
+
+            </article>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <span>© 2026 ARTOVISION</span>
+            <span>Made for a more mindful study routine <b>✦</b></span>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- NOTIFICATION -->
+<div class="toast" id="toast" role="status"></div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
