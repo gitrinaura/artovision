@@ -40,14 +40,8 @@ if (dateNode) {
 // ==============================
 
 function beginSession() {
-    showToast(
-        "Dashboard prototype: live session flow is coming next."
-    );
+    window.location.href = "livesesh.html";
 }
-
-document
-    .getElementById("startSession")
-    .addEventListener("click", startSession);
 
 document
     .getElementById("startSession")
@@ -76,6 +70,12 @@ document
 document.querySelectorAll(".nav-link").forEach(link => {
 
     link.addEventListener("click", event => {
+
+        const href = link.getAttribute("href");
+
+        if (href && href !== "#") {
+            return;
+        }
 
         event.preventDefault();
 

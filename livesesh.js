@@ -15,6 +15,7 @@ const cameraSubMessage = document.getElementById("cameraSubMessage");
 const sessionStatus = document.getElementById("sessionStatus");
 const sessionTimer = document.getElementById("sessionTimer");
 
+const startBtn = document.getElementById("startSession");
 const pauseBtn = document.getElementById("pauseSession");
 const endBtn = document.getElementById("endSession");
 
@@ -355,6 +356,8 @@ function endSession() {
 // ==============================
 // EVENT LISTENERS
 // ==============================
+
+startBtn.addEventListener("click", startSession);
 
 pauseBtn.addEventListener("click", togglePause);
 
