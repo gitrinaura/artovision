@@ -4,21 +4,30 @@
 ====================================== */
 
 
+
 /* ======================================
    ELEMENTS
 ====================================== */
 
-const fullName = document.getElementById("fullName");
-const emailAddress = document.getElementById("emailAddress");
+const nicknameInput = document.getElementById("nickname");
 
-const accountDisplayName = document.getElementById("accountDisplayName");
-const accountAvatar = document.getElementById("accountAvatar");
+const accountDisplayName =
+    document.getElementById("accountDisplayName");
 
-const sidebarName = document.getElementById("sidebarName");
-const sidebarAvatar = document.getElementById("sidebarAvatar");
-const topAvatar = document.getElementById("topAvatar");
+const accountAvatar =
+    document.getElementById("accountAvatar");
 
-const settingsToast = document.getElementById("settingsToast");
+const sidebarName =
+    document.getElementById("sidebarName");
+
+const sidebarAvatar =
+    document.getElementById("sidebarAvatar");
+
+const topAvatar =
+    document.getElementById("topAvatar");
+
+const settingsToast =
+    document.getElementById("settingsToast");
 
 
 /* ======================================
@@ -45,10 +54,10 @@ function showToast(message) {
    LOAD SAVED SETTINGS
 ====================================== */
 
+
 const defaultSettings = {
 
-    name: "Amanda",
-    email: "amanda@example.com",
+    nickname: "Amanda",
 
     musicPreference: "Focus",
 
@@ -66,7 +75,6 @@ const defaultSettings = {
     weeklyNotification: false
 
 };
-
 
 let userSettings = { ...defaultSettings };
 
@@ -123,24 +131,25 @@ function saveSettings() {
    UPDATE PROFILE DISPLAY
 ====================================== */
 
+
 function updateProfileDisplay() {
 
-    const name = userSettings.name || "Amanda";
+    const nickname = userSettings.nickname || "Amanda";
 
-    fullName.value = name;
-    emailAddress.value = userSettings.email;
+    nicknameInput.value = nickname;
 
-    accountDisplayName.textContent = name;
+    accountDisplayName.textContent = nickname;
 
-    const initial = name.charAt(0).toUpperCase();
+    const initial = nickname.charAt(0).toUpperCase();
 
     accountAvatar.textContent = initial;
     sidebarAvatar.textContent = initial;
     topAvatar.textContent = initial;
 
-    sidebarName.textContent = name;
+    sidebarName.textContent = nickname;
 
 }
+
 
 
 /* ======================================
@@ -187,39 +196,40 @@ function loadSettings() {
 }
 
 
+
 /* ======================================
    ACCOUNT SETTINGS
 ====================================== */
 
 document.getElementById("saveProfileButton").addEventListener("click", () => {
 
-    const name = fullName.value.trim();
-    const email = emailAddress.value.trim();
+    const nickname = nicknameInput.value.trim();
 
-    if (!name || !email) {
+    if (!nickname) {
 
-        showToast("Please complete your profile information.");
-
-        return;
-
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-
-        showToast("Please enter a valid email address.");
+        showToast("Please enter a nickname.");
 
         return;
 
     }
 
-    userSettings.name = name;
-    userSettings.email = email;
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(nickname)) {
+
+        showToast(
+            "Use 3-20 characters: letters, numbers, or underscores."
+        );
+
+        return;
+
+    }
+
+    userSettings.nickname = nickname;
 
     if (saveSettings()) {
 
         updateProfileDisplay();
 
-        showToast("Profile updated successfully!");
+        showToast("Nickname updated successfully!");
 
     }
 
@@ -228,14 +238,15 @@ document.getElementById("saveProfileButton").addEventListener("click", () => {
 
 document.getElementById("editProfileButton").addEventListener("click", () => {
 
-    fullName.focus();
+    nicknameInput.focus();
 
-    fullName.scrollIntoView({
+    nicknameInput.scrollIntoView({
         behavior: "smooth",
         block: "center"
     });
 
 });
+
 
 
 /* ======================================

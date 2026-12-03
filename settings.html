@@ -163,58 +163,60 @@
             <div class="settings-content">
 
 
-                <!-- ACCOUNT SETTINGS -->
-                <section class="settings-card" id="accountSection">
+                
+            <!-- ACCOUNT SETTINGS -->
+            <section class="settings-card" id="accountSection">
 
-                    <div class="settings-card-heading">
-                        <div>
-                            <h2>Account Settings</h2>
-                            <p>Manage your personal account information.</p>
-                        </div>
+                <div class="settings-card-heading">
+                    <div>
+                        <h2>Account Settings</h2>
+                        <p>Manage your ARTOVISION account information.</p>
+                    </div>
+                </div>
+
+                <div class="account-profile">
+
+                    <div class="account-avatar" id="accountAvatar">A</div>
+
+                    <div class="account-profile-info">
+                        <strong id="accountDisplayName">Amanda</strong>
+                        <span>ARTOVISION Member</span>
                     </div>
 
+                    <button class="secondary-button" id="editProfileButton">
+                        Edit Nickname
+                    </button>
 
-                    <div class="account-profile">
+                </div>
 
-                        <div class="account-avatar" id="accountAvatar">A</div>
+                <div class="settings-divider"></div>
 
-                        <div class="account-profile-info">
-                            <strong id="accountDisplayName">Amanda</strong>
-                            <span>ARTOVISION Member</span>
-                        </div>
+                <div class="form-grid">
 
-                        <button class="secondary-button" id="editProfileButton">
-                            Edit Profile
-                        </button>
+                    <label class="settings-field">
+                        Nickname
+                        <input
+                            type="text"
+                            id="nickname"
+                            value="Amanda"
+                            maxlength="20"
+                            placeholder="Enter your nickname"
+                        >
+                        <small class="field-hint">
+                            Your nickname must be unique.
+                        </small>
+                    </label>
 
-                    </div>
+                </div>
 
+                <div class="settings-actions">
+                    <button class="primary-button" id="saveProfileButton">
+                        Save Changes
+                    </button>
+                </div>
 
-                    <div class="settings-divider"></div>
+            </section>
 
-
-                    <div class="form-grid">
-
-                        <label class="settings-field">
-                            Full Name
-                            <input type="text" id="fullName" value="Amanda">
-                        </label>
-
-                        <label class="settings-field">
-                            Email Address
-                            <input type="email" id="emailAddress" value="amanda@example.com">
-                        </label>
-
-                    </div>
-
-
-                    <div class="settings-actions">
-                        <button class="primary-button" id="saveProfileButton">
-                            Save Changes
-                        </button>
-                    </div>
-
-                </section>
 
 
                 <!-- PREFERENCES -->

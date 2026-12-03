@@ -539,3 +539,12 @@
     }
 
 }
+
+
+.field-hint {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 400;
+    margin-top: -3px;
+}
+
