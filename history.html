@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ARTOVISION — Session History</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="history.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="index.html">
+            <span class="brand-mark">
+                <i></i><i></i><i></i>
+            </span>
+            <span>ARTO<span class="brand-light">VISION</span></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+
+        <nav class="main-nav">
+
+            <a class="nav-link" href="index.html">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+
+            <a class="nav-link" href="livesesh.html">
+                <span class="nav-icon">◉</span> Live Session
+            </a>
+
+            <a class="nav-link active" href="history.html">
+                <span class="nav-icon">▤</span> Session History
+            </a>
+
+            <a class="nav-link" href="music.html">
+                <span class="nav-icon">♫</span> Music Discovery
+            </a>
+
+            <a class="nav-link" href="analytics.html">
+                <span class="nav-icon">⌁</span> Analytics
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="help-card">
+                <div class="help-icon">✦</div>
+                <strong>Need a little focus?</strong>
+                <p>Your next session is one click away.</p>
+                <a href="livesesh.html" class="text-button">
+                    Start →
+                </a>
+            </div>
+
+            <a class="nav-link settings-link" href="#" data-page="Settings">
+                <span class="nav-icon">⚙</span> Settings
+            </a>
+
+            <div class="profile">
+                <div class="avatar">A</div>
+                <div class="profile-copy">
+                    <strong>Amanda</strong>
+                    <span>Free account</span>
+                </div>
+                <span class="more">···</span>
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <button class="mobile-menu" id="menuToggle">☰</button>
+
+            <div class="breadcrumb">
+                Workspace <span>/</span> Session History
+            </div>
+
+            <div class="top-actions">
+                <button class="icon-button" aria-label="Notifications">♧<b></b></button>
+                <div class="top-avatar">A</div>
+            </div>
+
+        </header>
+
+
+        <!-- PAGE HEADING -->
+        <section class="history-heading">
+
+            <div class="eyebrow">
+                <span class="eyebrow-dot"></span>
+                YOUR STUDY JOURNEY
+            </div>
+
+            <h1>Session History</h1>
+
+            <p>
+                Look back at your study sessions and track your progress over time.
+            </p>
+
+        </section>
+
+
+        <!-- SESSION SUMMARY -->
+        <section class="history-summary">
+
+            <div class="history-stat">
+                <div class="stat-top">
+                    <span>Total Sessions</span>
+                    <div class="stat-icon">▤</div>
+                </div>
+                <h2 id="totalSessions">0</h2>
+                <p>Study sessions recorded</p>
+            </div>
+
+            <div class="history-stat">
+                <div class="stat-top">
+                    <span>Total Study Time</span>
+                    <div class="stat-icon">◷</div>
+                </div>
+                <h2 id="totalStudyTime">0h 0m</h2>
+                <p>Across all sessions</p>
+            </div>
+
+            <div class="history-stat">
+                <div class="stat-top">
+                    <span>Average Focus</span>
+                    <div class="stat-icon">◎</div>
+                </div>
+                <h2 id="averageFocus">0%</h2>
+                <p>Average focus score</p>
+            </div>
+
+            <div class="history-stat">
+                <div class="stat-top">
+                    <span>Longest Session</span>
+                    <div class="stat-icon">↗</div>
+                </div>
+                <h2 id="longestSession">0m</h2>
+                <p>Your longest study session</p>
+            </div>
+
+        </section>
+
+
+        <!-- SESSION HISTORY TABLE -->
+        <section class="history-section">
+
+            <div class="section-heading history-section-heading">
+
+                <div>
+                    <h3>Recent sessions</h3>
+                    <p>Review the details of your previous study sessions.</p>
+                </div>
+
+                <button class="export-button" id="exportButton">
+                    ↓ Export data
+                </button>
+
+            </div>
+
+
+            <!-- FILTERS -->
+            <div class="history-toolbar">
+
+                <div class="history-search">
+                    <span>⌕</span>
+                    <input
+                        type="text"
+                        id="historySearch"
+                        placeholder="Search sessions...">
+                </div>
+
+                <select id="dateFilter">
+                    <option value="all">All time</option>
+                    <option value="7">Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                </select>
+
+                <select id="statusFilter">
+                    <option value="all">All statuses</option>
+                    <option value="Focused">Focused</option>
+                    <option value="Mixed">Mixed</option>
+                    <option value="Distracted">Distracted</option>
+                </select>
+
+            </div>
+
+
+            <!-- TABLE -->
+            <div class="history-table-wrapper">
+
+                <table class="history-table">
+
+                    <thead>
+                        <tr>
+                            <th>SESSION</th>
+                            <th>DATE & TIME</th>
+                            <th>DURATION</th>
+                            <th>FOCUS SCORE</th>
+                            <th>MAIN STATUS</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyTableBody">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="history-empty" id="historyEmpty" hidden>
+                <span>◷</span>
+                <p>No sessions found.</p>
+                <small>Try changing your search or filters.</small>
+            </div>
+
+            <div class="history-footer">
+                <span id="resultCount">Showing 0 sessions</span>
+                <span>Sample data · Not connected to database</span>
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <span>© 2026 ARTOVISION</span>
+            <span>Made for a more mindful study routine <b>✦</b></span>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- SESSION DETAIL MODAL -->
+<div class="history-modal-overlay" id="historyModal" hidden>
+
+    <div class="history-modal">
+
+        <button class="modal-close" id="closeModal">×</button>
+
+        <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            SESSION OVERVIEW
+        </div>
+
+        <h2 id="detailTitle">Session Details</h2>
+        <p class="detail-date" id="detailDate">—</p>
+
+
+        <div class="detail-summary">
+
+            <div>
+                <span>Duration</span>
+                <strong id="detailDuration">—</strong>
+            </div>
+
+            <div>
+                <span>Focus Score</span>
+                <strong id="detailFocus">—</strong>
+            </div>
+
+            <div>
+                <span>Main Status</span>
+                <strong id="detailStatus">—</strong>
+            </div>
+
+        </div>
+
+
+        <div class="detail-content">
+
+            <h3>Session Summary</h3>
+            <p id="detailDescription">—</p>
+
+        </div>
+
+
+        <div class="detail-content">
+
+            <h3>Attention Breakdown</h3>
+
+            <div class="attention-row">
+                <span>Focused</span>
+                <div class="attention-bar">
+                    <div id="focusedBar"></div>
+                </div>
+                <strong id="focusedValue">0%</strong>
+            </div>
+
+            <div class="attention-row">
+                <span>Distracted</span>
+                <div class="attention-bar">
+                    <div id="distractedBar"></div>
+                </div>
+                <strong id="distractedValue">0%</strong>
+            </div>
+
+            <div class="attention-row">
+                <span>Drowsy</span>
+                <div class="attention-bar">
+                    <div id="drowsyBar"></div>
+                </div>
+                <strong id="drowsyValue">0%</strong>
+            </div>
+
+        </div>
+
+        <p class="detail-note">
+            Focus score is an estimated visual attention indicator,
+            not a direct measurement of cognitive focus.
+        </p>
+
+    </div>
+
+</div>
+
+
+<div class="toast" id="historyToast" role="status"></div>
+
+<script src="history.js"></script>
+
+</body>
+</html>
