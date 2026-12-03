@@ -1,0 +1,595 @@
+/* ==============================
+   MUSIC DISCOVERY - PAGE BASE
+============================== */
+
+body {
+    padding-bottom: 105px;
+}
+
+input {
+    font: inherit;
+}
+
+.toast {
+    bottom: 100px;
+}
+
+/* ==============================
+   PAGE HEADING
+============================== */
+
+.music-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 35px 0 24px;
+}
+
+.music-heading h1 {
+    font: 700 26px "Plus Jakarta Sans", sans-serif;
+    letter-spacing: -1px;
+    margin: 10px 0 6px;
+}
+
+.music-heading p {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+}
+
+.recommendation-label {
+    color: var(--purple-dark);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    display: inline-block;
+    margin-bottom: 6px;
+}
+
+/* ==============================
+   RECOMMENDATION CARD
+============================== */
+
+.recommendation-section {
+    margin-bottom: 32px;
+}
+
+.recommendation-card {
+    background: linear-gradient(120deg, #eee8f6, #f7f2f9);
+    border-radius: 17px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    overflow: hidden;
+}
+
+.recommendation-card .recommendation-art {
+    width: 190px;
+    height: 165px;
+    flex-shrink: 0;
+    position: relative;
+    border-radius: 13px;
+    overflow: hidden;
+    margin: 0;
+    background: #ede7f4;
+    display: block;
+}
+
+.recommendation-card .recommendation-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.art-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(113, 96, 150, 0.15), rgba(48, 43, 61, 0.35));
+    display: grid;
+    place-items: center;
+    color: white;
+    font-size: 45px;
+}
+
+.recommendation-info {
+    flex: 1;
+}
+
+.recommendation-tag {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--purple-dark);
+    margin-bottom: 8px;
+}
+
+.recommendation-info h2 {
+    font: 700 23px "Plus Jakarta Sans", sans-serif;
+    letter-spacing: -0.6px;
+    margin: 0 0 8px;
+}
+
+.recommendation-info p {
+    font-size: 11px;
+    line-height: 1.7;
+    color: #797187;
+    max-width: 420px;
+    margin: 0;
+}
+
+.recommendation-meta {
+    display: flex;
+    gap: 9px;
+    margin: 12px 0 15px;
+    color: #8c819d;
+    font-size: 10px;
+}
+
+.recommend-button {
+    transition: 0.2s ease;
+}
+
+.recommend-button:hover {
+    background: var(--purple-dark);
+    transform: translateY(-1px);
+}
+
+/* ==============================
+   EXPLORE MUSIC
+============================== */
+
+.explore-section {
+    margin-bottom: 32px;
+}
+
+.explore-header {
+    gap: 15px;
+    margin-bottom: 16px;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    width: 220px;
+    color: var(--muted);
+}
+
+.search-box input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 11px;
+    color: var(--ink);
+    background: transparent;
+}
+
+.category-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.category-button {
+    border: 1px solid var(--line);
+    background: white;
+    color: var(--muted);
+    padding: 8px 15px;
+    border-radius: 30px;
+    font-size: 10px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.category-button:hover {
+    border-color: var(--purple);
+    color: var(--purple-dark);
+}
+
+.category-button.active {
+    background: var(--purple);
+    border-color: var(--purple);
+    color: white;
+}
+
+/* ==============================
+   MUSIC CARDS
+============================== */
+
+.music-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 15px;
+}
+
+.music-card {
+    min-width: 0;
+    transition: 0.2s ease;
+    cursor: pointer;
+}
+
+.music-card:hover {
+    transform: translateY(-3px);
+}
+
+.music-art {
+    width: 100%;
+    aspect-ratio: 1.35 / 1;
+    position: relative;
+    overflow: hidden;
+    border-radius: 13px;
+    margin-bottom: 11px;
+    background: #ede7f4;
+}
+
+.music-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: 0.3s ease;
+}
+
+.music-card:hover .music-art img {
+    transform: scale(1.04);
+}
+
+.card-play {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    width: 35px;
+    height: 35px;
+    background: white;
+    color: var(--purple-dark);
+    border: none;
+    border-radius: 50%;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+    opacity: 0;
+    transition: 0.2s ease;
+    display: grid;
+    place-items: center;
+}
+
+.music-card:hover .card-play,
+.music-card.playing .card-play {
+    opacity: 1;
+}
+
+.music-card.playing .card-play {
+    background: var(--purple);
+    color: white;
+}
+
+.favorite-button {
+    position: absolute;
+    top: 11px;
+    right: 11px;
+    width: 30px;
+    height: 30px;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--purple-dark);
+    border: none;
+    border-radius: 50%;
+    font-size: 16px;
+    display: grid;
+    place-items: center;
+    transition: 0.2s ease;
+}
+
+.favorite-button.favorited {
+    color: #d47e9d;
+}
+
+.music-info h3 {
+    font: 700 12px "Plus Jakarta Sans", sans-serif;
+    margin: 0 0 4px;
+}
+
+.music-info p {
+    font-size: 10px;
+    color: var(--muted);
+    margin: 0 0 8px;
+}
+
+.music-category {
+    display: inline-block;
+    color: var(--purple-dark);
+    background: var(--purple-soft);
+    border-radius: 20px;
+    padding: 4px 9px;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+.empty-message {
+    text-align: center;
+    padding: 35px 10px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* ==============================
+   FAVORITES
+============================== */
+
+.favorites-section {
+    margin-bottom: 24px;
+}
+
+.favorites-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.favorite-empty {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 0;
+    padding: 10px 0;
+}
+
+.favorite-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: white;
+    border: 1px solid var(--line);
+    font-size: 11px;
+}
+
+.favorite-item span {
+    cursor: pointer;
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.favorite-item button {
+    border: none;
+    background: transparent;
+    color: #d47e9d;
+    padding: 0;
+    font-size: 13px;
+}
+
+/* ==============================
+   MINI PLAYER
+============================== */
+
+.music-player {
+    position: fixed;
+    bottom: 0;
+    left: 248px;
+    right: 0;
+    z-index: 4;
+    min-height: 82px;
+    background: white;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -5px 20px rgba(48, 43, 61, 0.04);
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+    align-items: center;
+    gap: 20px;
+    padding: 12px 30px;
+}
+
+.player-track {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.player-art {
+    width: 46px;
+    height: 46px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #ede7f4;
+}
+
+.player-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.player-track-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.player-track-info strong {
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.player-track-info span {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.player-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.control-buttons {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.control-buttons button {
+    border: none;
+    background: transparent;
+    color: var(--purple-dark);
+    font-size: 14px;
+    padding: 0;
+}
+
+.control-buttons .main-play-button {
+    background: var(--purple);
+    color: white;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 11px;
+    display: grid;
+    place-items: center;
+}
+
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 310px;
+    color: var(--muted);
+    font-size: 9px;
+}
+
+.progress-container .progress-track {
+    flex: 1;
+    height: 4px;
+    margin-top: 0;
+    background: #eeeaf3;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.progress-container .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--purple);
+    border-radius: 10px;
+    transition: width 0.2s linear;
+}
+
+.player-volume {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.player-volume input {
+    width: 90px;
+    accent-color: var(--purple);
+    cursor: pointer;
+}
+
+/* ==============================
+   RESPONSIVE
+============================== */
+
+@media (max-width: 1100px) {
+    .music-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .music-player {
+        left: 220px;
+    }
+}
+
+@media (max-width: 800px) {
+    .music-player {
+        left: 0;
+        grid-template-columns: 1fr 1.2fr;
+        padding: 12px 22px;
+    }
+
+    .player-volume {
+        display: none;
+    }
+}
+
+@media (max-width: 520px) {
+    body {
+        padding-bottom: 118px;
+    }
+
+    .toast {
+        bottom: 108px;
+    }
+
+    .music-heading h1 {
+        font-size: 21px;
+    }
+
+    .recommendation-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .recommendation-card .recommendation-art {
+        width: 100%;
+        height: 170px;
+    }
+
+    .explore-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .search-box {
+        width: 100%;
+    }
+
+    .music-grid {
+        gap: 16px 10px;
+    }
+
+    .music-player {
+        padding: 12px 15px;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .player-track {
+        gap: 8px;
+    }
+
+    .player-art {
+        width: 38px;
+        height: 38px;
+    }
+
+    .control-buttons {
+        gap: 13px;
+    }
+
+    .progress-container {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 380px) {
+    .music-grid {
+        grid-template-columns: 1fr;
+    }
+}

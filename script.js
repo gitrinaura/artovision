@@ -59,7 +59,7 @@ document
 document
     .getElementById("exploreMusic")
     .addEventListener("click", () => {
-        showToast("Music Discovery page is coming next.");
+        window.location.href = "music.html";
     });
 
 

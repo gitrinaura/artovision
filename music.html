@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ARTOVISION — Music Discovery</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="music.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="index.html">
+            <span class="brand-mark">
+                <i></i><i></i><i></i>
+            </span>
+            <span>ARTO<span class="brand-light">VISION</span></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+
+        <nav class="main-nav">
+
+            <a class="nav-link" href="index.html">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+
+            <a class="nav-link" href="livesesh.html">
+                <span class="nav-icon">◉</span> Live Session
+            </a>
+
+            <a class="nav-link" href="#" data-page="Session History">
+                <span class="nav-icon">▤</span> Session History
+            </a>
+
+            <a class="nav-link active" href="music.html">
+                <span class="nav-icon">♫</span> Music Discovery
+            </a>
+
+            <a class="nav-link" href="analytics.html">
+                <span class="nav-icon">⌁</span> Analytics
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="help-card">
+                <div class="help-icon">✦</div>
+                <strong>Need a little focus?</strong>
+                <p>Your next session is one click away.</p>
+                <a href="livesesh.html" class="text-button">
+                    Start →
+                </a>
+            </div>
+
+            <a class="nav-link settings-link" href="#" data-page="Settings">
+                <span class="nav-icon">⚙</span> Settings
+            </a>
+
+            <div class="profile">
+                <div class="avatar">A</div>
+                <div class="profile-copy">
+                    <strong>Amanda</strong>
+                    <span>Free account</span>
+                </div>
+                <span class="more">···</span>
+            </div>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <button class="mobile-menu" id="menuToggle">☰</button>
+
+            <div class="breadcrumb">
+                Workspace <span>/</span> Music Discovery
+            </div>
+
+            <div class="top-actions">
+                <button class="icon-button" aria-label="Notifications">♧<b></b></button>
+                <div class="top-avatar">A</div>
+            </div>
+
+        </header>
+
+        <!-- PAGE HEADING -->
+        <section class="music-heading">
+
+            <div>
+                <div class="eyebrow">
+                    <span class="eyebrow-dot"></span>
+                    CURATED SOUNDTRACKS
+                </div>
+
+                <h1>Music Discovery</h1>
+
+                <p>
+                    Find the right sound for your study session.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- RECOMMENDED MUSIC -->
+        <section class="recommendation-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="recommendation-label">✦ ARTOVISION RECOMMENDS</span>
+                    <h3>Made for your focus</h3>
+                    <p>Music suggestions to support your study session</p>
+                </div>
+            </div>
+
+            <div class="recommendation-card">
+
+                <div class="recommendation-art">
+                    <img
+                        src="https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600"
+                        alt="Peaceful sunset landscape">
+                    <div class="art-overlay">
+                        <span>✦</span>
+                    </div>
+                </div>
+
+                <div class="recommendation-info">
+                    <span class="recommendation-tag">RECOMMENDED FOR YOU</span>
+
+                    <h2 id="recommendedTitle">Deep Focus</h2>
+
+                    <p id="recommendedDescription">
+                        Soft ambient sounds to help you stay focused
+                        and maintain a calm study environment.
+                    </p>
+
+                    <div class="recommendation-meta">
+                        <span>♫ Ambient</span>
+                        <span>·</span>
+                        <span>45 min</span>
+                    </div>
+
+                    <button class="primary-button recommend-button" id="playRecommendation">
+                        <span>▶</span> Play Recommendation
+                    </button>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- EXPLORE MUSIC -->
+        <section class="explore-section">
+
+            <div class="section-heading explore-header">
+                <div>
+                    <h3>Explore music</h3>
+                    <p>Choose what fits your mood and study needs</p>
+                </div>
+
+                <div class="search-box">
+                    <span>⌕</span>
+                    <input type="text" id="musicSearch"
+                        placeholder="Search music...">
+                </div>
+            </div>
+
+            <!-- CATEGORY FILTER -->
+            <div class="category-filter">
+
+                <button class="category-button active" data-category="All">
+                    All Music
+                </button>
+
+                <button class="category-button" data-category="Focus">
+                    Focus
+                </button>
+
+                <button class="category-button" data-category="Relax">
+                    Relax
+                </button>
+
+                <button class="category-button" data-category="Energize">
+                    Energize
+                </button>
+
+                <button class="category-button" data-category="Ambient">
+                    Ambient
+                </button>
+
+            </div>
+
+            <!-- MUSIC CARDS -->
+            <div class="music-grid" id="musicGrid">
+
+                <article class="music-card"
+                    data-name="Soft Focus"
+                    data-category="Focus"
+                    data-genre="Instrumental"
+                    data-duration="45 min"
+                    data-index="0">
+
+                    <div class="music-art">
+                        <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=500"
+                            alt="Mountain under a starry sky">
+                        <button class="card-play" aria-label="Play Soft Focus">▶</button>
+                        <button class="favorite-button" aria-label="Favorite Soft Focus">♡</button>
+                    </div>
+
+                    <div class="music-info">
+                        <h3>Soft Focus</h3>
+                        <p>Instrumental · 45 min</p>
+                        <span class="music-category">Focus</span>
+                    </div>
+                </article>
+
+                <article class="music-card"
+                    data-name="Lo-fi Study"
+                    data-category="Focus"
+                    data-genre="Lo-fi"
+                    data-duration="60 min"
+                    data-index="1">
+
+                    <div class="music-art">
+                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=500"
+                            alt="Colorful music stage lights">
+                        <button class="card-play" aria-label="Play Lo-fi Study">▶</button>
+                        <button class="favorite-button" aria-label="Favorite Lo-fi Study">♡</button>
+                    </div>
+
+                    <div class="music-info">
+                        <h3>Lo-fi Study</h3>
+                        <p>Lo-fi · 60 min</p>
+                        <span class="music-category">Focus</span>
+                    </div>
+                </article>
+
+                <article class="music-card"
+                    data-name="Calm Waves"
+                    data-category="Relax"
+                    data-genre="Nature Sounds"
+                    data-duration="30 min"
+                    data-index="2">
+
+                    <div class="music-art">
+                        <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=500"
+                            alt="Calm ocean waves">
+                        <button class="card-play" aria-label="Play Calm Waves">▶</button>
+                        <button class="favorite-button" aria-label="Favorite Calm Waves">♡</button>
+                    </div>
+
+                    <div class="music-info">
+                        <h3>Calm Waves</h3>
+                        <p>Nature Sounds · 30 min</p>
+                        <span class="music-category">Relax</span>
+                    </div>
+                </article>
+
+                <article class="music-card"
+                    data-name="Energy Boost"
+                    data-category="Energize"
+                    data-genre="Electronic"
+                    data-duration="40 min"
+                    data-index="3">
+
+                    <div class="music-art">
+                        <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500"
+                            alt="Concert lights">
+                        <button class="card-play" aria-label="Play Energy Boost">▶</button>
+                        <button class="favorite-button" aria-label="Favorite Energy Boost">♡</button>
+                    </div>
+
+                    <div class="music-info">
+                        <h3>Energy Boost</h3>
+                        <p>Electronic · 40 min</p>
+                        <span class="music-category">Energize</span>
+                    </div>
+                </article>
+
+                <article class="music-card"
+                    data-name="Dreamy Space"
+                    data-category="Ambient"
+                    data-genre="Ambient"
+                    data-duration="50 min"
+                    data-index="4">
+
+                    <div class="music-art">
+                        <img src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=500"
+                            alt="Dreamy galaxy">
+                        <button class="card-play" aria-label="Play Dreamy Space">▶</button>
+                        <button class="favorite-button" aria-label="Favorite Dreamy Space">♡</button>
+                    </div>
+
+                    <div class="music-info">
+                        <h3>Dreamy Space</h3>
+                        <p>Ambient · 50 min</p>
+                        <span class="music-category">Ambient</span>
+                    </div>
+                </article>
+
+                <article class="music-card"
+                    data-name="Morning Breeze"
+                    data-category="Relax"
+                    data-genre="Nature Sounds"
+                    data-duration="35 min"
+                    data-index="5">
+
+                    <div class="music-art">
+                        <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=500"
+                            alt="Sunlight through green forest">
+                        <button class="card-play" aria-label="Play Morning Breeze">▶</button>
+                        <button class="favorite-button" aria-label="Favorite Morning Breeze">♡</button>
+                    </div>
+
+                    <div class="music-info">
+                        <h3>Morning Breeze</h3>
+                        <p>Nature Sounds · 35 min</p>
+                        <span class="music-category">Relax</span>
+                    </div>
+                </article>
+
+            </div>
+
+            <p id="emptyMessage" class="empty-message" hidden>
+                No music found. Try another search.
+            </p>
+
+        </section>
+
+        <!-- FAVORITES -->
+        <section class="favorites-section">
+
+            <div class="section-heading">
+                <div>
+                    <h3>Your favorites</h3>
+                    <p>Your saved music collections</p>
+                </div>
+            </div>
+
+            <div id="favoritesList" class="favorites-list">
+                <p class="favorite-empty">
+                    You haven't saved any music yet. Tap ♡ to add your favorites!
+                </p>
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <span>© 2026 ARTOVISION</span>
+            <span>Made for a more mindful study routine <b>✦</b></span>
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- MINI MUSIC PLAYER -->
+<div class="music-player">
+
+    <div class="player-track">
+        <div class="player-art">
+            <img id="playerImage"
+                src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=200"
+                alt="Current playlist artwork">
+        </div>
+
+        <div class="player-track-info">
+            <strong id="playerTitle">Select a playlist</strong>
+            <span id="playerSubtitle">Music Discovery</span>
+        </div>
+    </div>
+
+    <div class="player-controls">
+
+        <div class="control-buttons">
+            <button id="previousButton" aria-label="Previous">◀</button>
+            <button id="playButton" class="main-play-button"
+                aria-label="Play">▶</button>
+            <button id="nextButton" aria-label="Next">▶</button>
+        </div>
+
+        <div class="progress-container">
+            <span id="currentTime">0:00</span>
+            <div class="progress-track" id="progressTrack">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <span id="totalTime">0:00</span>
+        </div>
+
+    </div>
+
+    <div class="player-volume">
+        <span>♫</span>
+        <input type="range" min="0" max="100" value="70"
+            id="volumeControl" aria-label="Volume">
+    </div>
+
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="music.js"></script>
+
+</body>
+</html>
