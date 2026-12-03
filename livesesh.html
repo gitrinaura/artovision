@@ -305,6 +305,10 @@
                         Waiting for session
                     </div>
 
+                    <button class="browse-music-button" id="openMusicDrawer">
+                        ♫ Browse Music
+                    </button>
+
                 </article>
 
             </div>
@@ -355,10 +359,37 @@
 
 </div>
 
+<!-- MUSIC DRAWER -->
+<div class="music-drawer-overlay" id="musicDrawerOverlay">
+
+    <div class="music-drawer">
+
+        <div class="music-drawer-header">
+            <div>
+                <span class="drawer-eyebrow">ARTOVISION PLAYLIST</span>
+                <h2>Music Discovery</h2>
+            </div>
+
+            <button id="closeMusicDrawer" class="close-drawer-button">
+                ✕
+            </button>
+        </div>
+
+        <iframe
+            src="music.html?embed=1"
+            id="musicDrawerFrame"
+            title="Music Discovery">
+        </iframe>
+
+    </div>
+
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script src="livesesh.js"></script>
 <script src="app-page-router.js"></script>
+<script src="music-drawer.js"></script>
 
 </body>
 </html>
