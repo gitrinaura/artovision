@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARTOVISION</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #f8f7fb;
+        }
+
+        .app-frame {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            visibility: hidden;
+            pointer-events: none;
+            z-index: 0;
+            background: #f8f7fb;
+        }
+
+        .app-frame.active {
+            visibility: visible;
+            pointer-events: auto;
+            z-index: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <iframe
+        class="app-frame active"
+        id="frame-dashboard"
+        src="index.html"
+        title="Dashboard">
+    </iframe>
+
+    <iframe
+        class="app-frame"
+        id="frame-live"
+        src="livesesh.html"
+        title="Live Session">
+    </iframe>
+
+    <iframe
+        class="app-frame"
+        id="frame-music"
+        src="music.html"
+        title="Music Discovery">
+    </iframe>
+
+    <iframe
+        class="app-frame"
+        id="frame-history"
+        src="history.html"
+        title="Session History">
+    </iframe>
+
+    <iframe
+        class="app-frame"
+        id="frame-analytics"
+        src="analytics.html"
+        title="Analytics">
+    </iframe>
+
+    <iframe
+        class="app-frame"
+        id="frame-settings"
+        src="settings.html"
+        title="Settings">
+    </iframe>
+
+    <script src="app-router.js"></script>
+
+</body>
+</html>
