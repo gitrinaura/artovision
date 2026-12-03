@@ -1,15 +1,21 @@
 
 // ==============================
+// ARTOVISION - DASHBOARD
+// GUEST MODE & USER MODE
+// ==============================
+
+
+// ==============================
 // TOAST NOTIFICATION
 // ==============================
 
 const toast = document.getElementById("toast");
-
 let toastTimer;
 
 function showToast(message) {
-    toast.textContent = message;
+    if (!toast) return;
 
+    toast.textContent = message;
     toast.classList.add("show");
 
     clearTimeout(toastTimer);
@@ -36,6 +42,127 @@ if (dateNode) {
 
 
 // ==============================
+// USER SESSION
+// ==============================
+
+// Jika belum ada data user, otomatis masuk sebagai Guest.
+function getCurrentUser() {
+    try {
+        return JSON.parse(localStorage.getItem("artovisionUser"));
+    } catch (error) {
+        return null;
+    }
+}
+
+const currentUser = getCurrentUser();
+const isLoggedIn = Boolean(currentUser && currentUser.nickname);
+
+
+// ==============================
+// DASHBOARD DISPLAY
+// ==============================
+
+function setupDashboard() {
+
+    const welcomeTitle = document.getElementById("welcomeTitle");
+    const welcomeSubtitle = document.getElementById("welcomeSubtitle");
+
+    const sidebarName = document.getElementById("sidebarName");
+    const sidebarStatus = document.getElementById("sidebarStatus");
+    const sidebarAvatar = document.getElementById("sidebarAvatar");
+    const topAvatar = document.getElementById("topAvatar");
+
+    const signInButton = document.getElementById("signInButton");
+    const signUpButton = document.getElementById("signUpButton");
+    const guestPrompt = document.getElementById("guestPrompt");
+
+    const personalContent = document.querySelectorAll(".personal-content");
+
+    if (isLoggedIn) {
+
+        // LOGGED-IN MODE
+
+        const nickname = currentUser.nickname;
+        const initial = nickname.charAt(0).toUpperCase();
+
+        welcomeTitle.innerHTML =
+            `Welcome back, ${nickname} <span class="wave">✦</span>`;
+
+        welcomeSubtitle.textContent =
+            "A little progress each day adds up. Ready to focus?";
+
+        sidebarName.textContent = nickname;
+        sidebarStatus.textContent = "Personal Account";
+
+        sidebarAvatar.textContent = initial;
+        topAvatar.textContent = initial;
+
+        // Show personal dashboard content
+        personalContent.forEach(section => {
+            section.classList.remove("hidden");
+        });
+
+        // Hide guest prompt and Sign In button
+        if (guestPrompt) guestPrompt.classList.add("hidden");
+        if (signInButton) signInButton.classList.add("hidden");
+        if (signUpButton) signUpButton.classList.add("hidden");
+
+
+    } else {
+
+        // GUEST MODE
+
+        welcomeTitle.innerHTML =
+            'Welcome to ARTOVISION! <span class="wave">✦</span>';
+
+        welcomeSubtitle.textContent =
+            "Your space to study, stay present, and find your flow.";
+
+        sidebarName.textContent = "Guest";
+        sidebarStatus.textContent = "Guest Mode";
+
+        sidebarAvatar.textContent = "G";
+        topAvatar.textContent = "G";
+
+        // Hide personal dashboard content
+        personalContent.forEach(section => {
+            section.classList.add("hidden");
+        });
+
+        // Show guest prompt and Sign In button
+        if (guestPrompt) guestPrompt.classList.remove("hidden");
+        if (signInButton) signInButton.classList.remove("hidden");
+        if (signUpButton) signUpButton.classList.remove("hidden");
+    }
+
+    // Restrict personal navigation for Guest
+    const personalLinks = [
+        "history.html",
+        "analytics.html",
+        "settings.html"
+    ];
+
+    document.querySelectorAll(".nav-link").forEach(link => {
+        const href = link.getAttribute("href");
+
+        if (personalLinks.includes(href)) {
+            link.classList.toggle("hidden", !isLoggedIn);
+        }
+    });
+}
+
+setupDashboard();
+
+// Apply saved dark mode preference
+try {
+    const savedSettings = JSON.parse(localStorage.getItem("artovisionSettings"));
+    if (savedSettings && savedSettings.darkMode) {
+        document.body.classList.add("settings-dark-preview");
+    }
+} catch (error) {}
+
+
+// ==============================
 // START SESSION BUTTON
 // ==============================
 
@@ -43,24 +170,29 @@ function beginSession() {
     window.location.href = "livesesh.html";
 }
 
-document
-    .getElementById("startSession")
-    .addEventListener("click", beginSession);
+const startSessionButton = document.getElementById("startSession");
+const quickStartButton = document.getElementById("quickStart");
 
-document
-    .getElementById("quickStart")
-    .addEventListener("click", beginSession);
+if (startSessionButton) {
+    startSessionButton.addEventListener("click", beginSession);
+}
+
+if (quickStartButton) {
+    quickStartButton.addEventListener("click", beginSession);
+}
 
 
 // ==============================
 // MUSIC DISCOVERY BUTTON
 // ==============================
 
-document
-    .getElementById("exploreMusic")
-    .addEventListener("click", () => {
+const exploreMusicButton = document.getElementById("exploreMusic");
+
+if (exploreMusicButton) {
+    exploreMusicButton.addEventListener("click", () => {
         window.location.href = "music.html";
     });
+}
 
 
 // ==============================
@@ -86,7 +218,6 @@ document.querySelectorAll(".nav-link").forEach(link => {
         }
 
         showToast(`${label} page is coming next.`);
-
     });
 
 });
@@ -97,29 +228,24 @@ document.querySelectorAll(".nav-link").forEach(link => {
 // ==============================
 
 const sidebar = document.getElementById("sidebar");
+const menuToggle = document.getElementById("menuToggle");
 
-document
-    .getElementById("menuToggle")
-    .addEventListener("click", () => {
+if (sidebar && menuToggle) {
 
+    menuToggle.addEventListener("click", () => {
         sidebar.classList.toggle("open");
-
     });
 
+    document.addEventListener("click", event => {
 
-// Close sidebar when clicking outside
+        if (
+            window.innerWidth <= 800 &&
+            sidebar.classList.contains("open") &&
+            !sidebar.contains(event.target) &&
+            !event.target.closest("#menuToggle")
+        ) {
+            sidebar.classList.remove("open");
+        }
 
-document.addEventListener("click", event => {
-
-    if (
-        window.innerWidth <= 800 &&
-        sidebar.classList.contains("open") &&
-        !sidebar.contains(event.target) &&
-        !event.target.closest("#menuToggle")
-    ) {
-
-        sidebar.classList.remove("open");
-
-    }
-
-});
+    });
+}

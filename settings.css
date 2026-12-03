@@ -432,6 +432,7 @@
 
 #settingsToast {
     position: fixed;
+    left: auto;
     right: 25px;
     bottom: 25px;
     z-index: 2000;

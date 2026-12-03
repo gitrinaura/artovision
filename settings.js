@@ -20,11 +20,20 @@ const accountAvatar =
 const sidebarName =
     document.getElementById("sidebarName");
 
+const sidebarStatus =
+    document.getElementById("sidebarStatus");
+
 const sidebarAvatar =
     document.getElementById("sidebarAvatar");
 
 const topAvatar =
     document.getElementById("topAvatar");
+
+const signInButton =
+    document.getElementById("signInButton");
+
+const notificationButton =
+    document.getElementById("notificationButton");
 
 const settingsToast =
     document.getElementById("settingsToast");
@@ -127,6 +136,28 @@ function saveSettings() {
 }
 
 
+function getLoggedInUser() {
+    try {
+        return JSON.parse(localStorage.getItem("artovisionUser"));
+    } catch (error) {
+        return null;
+    }
+}
+
+function getRegisteredUsers() {
+    try {
+        return JSON.parse(localStorage.getItem("artovisionUsers")) || [];
+    } catch (error) {
+        return [];
+    }
+}
+
+const activeAuthUser = getLoggedInUser();
+if (activeAuthUser && activeAuthUser.nickname) {
+    userSettings.nickname = activeAuthUser.nickname;
+}
+
+
 /* ======================================
    UPDATE PROFILE DISPLAY
 ====================================== */
@@ -134,7 +165,11 @@ function saveSettings() {
 
 function updateProfileDisplay() {
 
-    const nickname = userSettings.nickname || "Amanda";
+    const loggedInUser = getLoggedInUser();
+    const isLoggedIn = Boolean(loggedInUser && loggedInUser.nickname);
+    const nickname = isLoggedIn
+        ? loggedInUser.nickname
+        : (userSettings.nickname || "Guest");
 
     nicknameInput.value = nickname;
 
@@ -147,6 +182,18 @@ function updateProfileDisplay() {
     topAvatar.textContent = initial;
 
     sidebarName.textContent = nickname;
+
+    if (sidebarStatus) {
+        sidebarStatus.textContent = isLoggedIn ? "Personal Account" : "Guest Mode";
+    }
+
+    if (signInButton) {
+        signInButton.classList.toggle("hidden", isLoggedIn);
+    }
+
+    if (notificationButton) {
+        notificationButton.classList.toggle("hidden", !isLoggedIn);
+    }
 
 }
 
@@ -221,6 +268,33 @@ document.getElementById("saveProfileButton").addEventListener("click", () => {
 
         return;
 
+    }
+
+    const loggedInUser = getLoggedInUser();
+    const users = getRegisteredUsers();
+
+    if (loggedInUser) {
+        const duplicate = users.some(user =>
+            user.user_id !== loggedInUser.user_id &&
+            user.nickname.toLowerCase() === nickname.toLowerCase()
+        );
+
+        if (duplicate) {
+            showToast("This nickname is already taken. Please choose another one.");
+            return;
+        }
+
+        const updatedUsers = users.map(user =>
+            user.user_id === loggedInUser.user_id
+                ? { ...user, nickname }
+                : user
+        );
+
+        localStorage.setItem("artovisionUsers", JSON.stringify(updatedUsers));
+        localStorage.setItem(
+            "artovisionUser",
+            JSON.stringify({ ...loggedInUser, nickname })
+        );
     }
 
     userSettings.nickname = nickname;
@@ -492,7 +566,12 @@ document.getElementById("signOutButton").addEventListener("click", () => {
 
     if (confirmation) {
 
-        showToast("Sign out is not connected to authentication yet.");
+        localStorage.removeItem("artovisionUser");
+        showToast("Signed out successfully!");
+
+        setTimeout(() => {
+            window.location.href = "index.html";
+        }, 800);
 
     }
 

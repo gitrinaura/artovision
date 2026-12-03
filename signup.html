@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | ARTOVISION</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <main class="auth-page">
+        <div class="auth-container">
+
+            <div class="auth-brand">
+                <h1>ARTO<span>VISION</span></h1>
+                <p>Your space to study, stay present, and find your flow.</p>
+            </div>
+
+            <section class="auth-card">
+                <div class="auth-heading">
+                    <h2>Create your account</h2>
+                    <p>Start building your personal focus journey with ARTOVISION.</p>
+                </div>
+
+                <form class="auth-form" id="signupForm">
+
+                    <div class="auth-field">
+                        <label for="signupNickname">Nickname</label>
+                        <input
+                            type="text"
+                            id="signupNickname"
+                            placeholder="Choose a nickname"
+                            minlength="3"
+                            maxlength="20"
+                            autocomplete="username"
+                            required
+                        >
+                        <p class="auth-hint">
+                            3–20 characters. Letters, numbers, and underscores only.
+                        </p>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="signupPassword">Password</label>
+                        <input
+                            type="password"
+                            id="signupPassword"
+                            placeholder="Create a password"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+                        <p class="auth-hint">
+                            Use at least 8 characters.
+                        </p>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <input
+                            type="password"
+                            id="confirmPassword"
+                            placeholder="Re-enter your password"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+
+                    <div class="auth-message" id="signupMessage"></div>
+
+                    <button type="submit" class="auth-submit">
+                        Create Account
+                    </button>
+                </form>
+
+                <p class="auth-switch">
+                    Already have an account?
+                    <a href="login.html">Sign In</a>
+                </p>
+
+                <div class="auth-divider">OR</div>
+
+                <a href="index.html" class="auth-guest">
+                    Continue as Guest
+                </a>
+            </section>
+
+            <div class="auth-back">
+                <a href="index.html">← Back to Dashboard</a>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="auth.js"></script>
+</body>
+</html>

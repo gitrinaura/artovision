@@ -71,10 +71,10 @@
             </a>
 
             <div class="profile">
-                <div class="avatar">A</div>
+                <div class="avatar" id="sidebarAvatar">G</div>
                 <div class="profile-copy">
-                    <strong>Amanda</strong>
-                    <span>Free account</span>
+                    <strong id="sidebarName">Guest</strong>
+                    <span id="sidebarStatus">Guest Mode</span>
                 </div>
                 <span class="more">···</span>
             </div>
@@ -96,8 +96,11 @@
             </div>
 
             <div class="top-actions">
-                <button class="icon-button" aria-label="Notifications">♧<b></b></button>
-                <div class="top-avatar">A</div>
+                <a href="login.html" class="signin-button hidden" id="signInButton">
+                    Sign In
+                </a>
+                <button class="icon-button" id="notificationButton" aria-label="Notifications">♧<b></b></button>
+                <div class="top-avatar" id="topAvatar">G</div>
             </div>
 
         </header>

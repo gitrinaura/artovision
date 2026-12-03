@@ -246,10 +246,13 @@ function startSession() {
 
     updateSessionStatus("active");
 
+    startBtn.disabled = true;
     pauseBtn.disabled = false;
     endBtn.disabled = false;
 
     pauseBtn.textContent = "Ⅱ Pause";
+
+    document.getElementById("focusBadge").textContent = "Active";
 
     document.getElementById("focusTitle").textContent =
         "Monitoring preview";
@@ -282,6 +285,8 @@ function togglePause() {
 
         pauseBtn.textContent = "▶ Resume";
 
+        document.getElementById("focusBadge").textContent = "Paused";
+
         document.getElementById("focusTitle").textContent =
             "Session paused";
 
@@ -292,6 +297,11 @@ function togglePause() {
 
     } else {
 
+        if (!cameraStream) {
+            showToast("Please enable your camera before resuming.");
+            return;
+        }
+
         sessionPaused = false;
 
         startTimer();
@@ -299,6 +309,8 @@ function togglePause() {
         updateSessionStatus("active");
 
         pauseBtn.textContent = "Ⅱ Pause";
+
+        document.getElementById("focusBadge").textContent = "Active";
 
         document.getElementById("focusTitle").textContent =
             "Monitoring preview";
@@ -327,6 +339,7 @@ function endSession() {
 
     updateSessionStatus("inactive");
 
+    startBtn.disabled = false;
     pauseBtn.disabled = true;
     endBtn.disabled = true;
 
@@ -335,6 +348,8 @@ function endSession() {
     disableCamera();
 
     document.getElementById("focusPercentage").textContent = "--";
+
+    document.getElementById("focusBadge").textContent = "Completed";
 
     document.getElementById("focusTitle").textContent =
         "Session completed";
@@ -362,6 +377,62 @@ startBtn.addEventListener("click", startSession);
 pauseBtn.addEventListener("click", togglePause);
 
 endBtn.addEventListener("click", endSession);
+
+// ==============================
+// USER SESSION & THEME SYNC
+// ==============================
+
+function syncUserSession() {
+    let currentUser = null;
+    try {
+        currentUser = JSON.parse(localStorage.getItem("artovisionUser"));
+    } catch (error) {
+        currentUser = null;
+    }
+
+    const isLoggedIn = Boolean(currentUser && currentUser.nickname);
+    const sidebarName = document.getElementById("sidebarName");
+    const sidebarStatus = document.getElementById("sidebarStatus");
+    const sidebarAvatar = document.getElementById("sidebarAvatar");
+    const topAvatar = document.getElementById("topAvatar");
+    const signInButton = document.getElementById("signInButton");
+    const notificationButton = document.getElementById("notificationButton");
+
+    if (isLoggedIn) {
+        const nickname = currentUser.nickname;
+        const initial = nickname.charAt(0).toUpperCase();
+        if (sidebarName) sidebarName.textContent = nickname;
+        if (sidebarStatus) sidebarStatus.textContent = "Personal Account";
+        if (sidebarAvatar) sidebarAvatar.textContent = initial;
+        if (topAvatar) topAvatar.textContent = initial;
+        if (signInButton) signInButton.classList.add("hidden");
+        if (notificationButton) notificationButton.classList.remove("hidden");
+    } else {
+        if (sidebarName) sidebarName.textContent = "Guest";
+        if (sidebarStatus) sidebarStatus.textContent = "Guest Mode";
+        if (sidebarAvatar) sidebarAvatar.textContent = "G";
+        if (topAvatar) topAvatar.textContent = "G";
+        if (signInButton) signInButton.classList.remove("hidden");
+        if (notificationButton) notificationButton.classList.add("hidden");
+    }
+
+    const personalLinks = ["history.html", "analytics.html", "settings.html"];
+    document.querySelectorAll(".nav-link").forEach(link => {
+        const href = link.getAttribute("href");
+        if (personalLinks.includes(href)) {
+            link.classList.toggle("hidden", !isLoggedIn);
+        }
+    });
+
+    try {
+        const savedSettings = JSON.parse(localStorage.getItem("artovisionSettings"));
+        if (savedSettings && savedSettings.darkMode) {
+            document.body.classList.add("settings-dark-preview");
+        }
+    } catch (error) {}
+}
+
+syncUserSession();
 
 // ==============================
 // INITIALIZATION

@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | ARTOVISION</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <main class="auth-page">
+        <div class="auth-container">
+
+            <div class="auth-brand">
+                <h1>ARTO<span>VISION</span></h1>
+                <p>Your space to study, stay present, and find your flow.</p>
+            </div>
+
+            <section class="auth-card">
+                <div class="auth-heading">
+                    <h2>Welcome back!</h2>
+                    <p>Sign in to continue your focus journey.</p>
+                </div>
+
+                <form class="auth-form" id="loginForm">
+
+                    <div class="auth-field">
+                        <label for="loginNickname">Nickname</label>
+                        <input
+                            type="text"
+                            id="loginNickname"
+                            placeholder="Enter your nickname"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="loginPassword">Password</label>
+                        <input
+                            type="password"
+                            id="loginPassword"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </div>
+
+                    <div class="auth-message" id="loginMessage"></div>
+
+                    <button type="submit" class="auth-submit">
+                        Sign In
+                    </button>
+                </form>
+
+                <p class="auth-switch">
+                    Don't have an account?
+                    <a href="signup.html">Create Account</a>
+                </p>
+
+                <div class="auth-divider">OR</div>
+
+                <a href="index.html" class="auth-guest">
+                    Continue as Guest
+                </a>
+            </section>
+
+            <div class="auth-back">
+                <a href="index.html">← Back to Dashboard</a>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="auth.js"></script>
+</body>
+</html>

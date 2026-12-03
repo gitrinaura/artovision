@@ -63,13 +63,13 @@
                 <span class="nav-icon">⚙</span> Settings
             </a>
 
-            <div class="profile">
-                <div class="avatar">A</div>
+            <div class="profile guest-profile">
+                <div class="avatar" id="sidebarAvatar">G</div>
+
                 <div class="profile-copy">
-                    <strong>Amanda</strong>
-                    <span>Free account</span>
+                    <strong id="sidebarName">Guest</strong>
+                    <span id="sidebarStatus">Guest Mode</span>
                 </div>
-                <span class="more">···</span>
             </div>
 
         </div>
@@ -89,8 +89,11 @@
             </div>
 
             <div class="top-actions">
-                <button class="icon-button">♧<b></b></button>
-                <div class="top-avatar">A</div>
+                <a href="login.html" class="signin-button" id="signInButton">
+                    Sign In
+                </a>
+
+                <div class="top-avatar" id="topAvatar">G</div>
             </div>
 
         </header>
@@ -105,10 +108,12 @@
                     YOUR PERSONAL WORKING SPACE
                 </div>
 
-                <h1>Welcome back, Amanda <span class="wave">✦</span></h1>
+                <h1 id="welcomeTitle">
+                    Welcome to ARTOVISION! <span class="wave">✦</span>
+                </h1>
 
-                <p class="subheading">
-                    A little progress each day adds up. Ready to focus?
+                <p class="subheading" id="welcomeSubtitle">
+                    Your space to study, stay present, and find your flow.
                 </p>
             </div>
 
@@ -117,7 +122,6 @@
             </div>
 
         </section>
-
 
         <!-- HERO / START SESSION -->
         <section class="hero-card">
@@ -203,7 +207,7 @@
 
 
         <!-- OVERVIEW HEADING -->
-        <section class="section-heading">
+        <section class="section-heading personal-content" id="overviewHeading">
 
             <div>
                 <h3>Your overview</h3>
@@ -218,7 +222,7 @@
 
 
         <!-- STATISTICS -->
-        <section class="stats-grid">
+        <section class="stats-grid personal-content" id="statsSection">
 
             <!-- VISUAL ATTENTION -->
             <article class="stat-card">
@@ -308,7 +312,7 @@
 
 
         <!-- BOTTOM CONTENT -->
-        <section class="bottom-grid">
+        <section class="bottom-grid personal-content" id="bottomSection">
 
             <!-- ATTENTION CHART -->
             <article class="panel attention-panel">
@@ -446,6 +450,31 @@
                 </button>
 
             </article>
+
+        </section>
+
+        <!-- GUEST SIGN IN PROMPT -->
+        <section class="guest-prompt" id="guestPrompt">
+
+            <div class="guest-prompt-icon">✦</div>
+
+            <div class="guest-prompt-content">
+                <h3>Make your focus journey personal.</h3>
+
+                <p>
+                    Sign in to save your study sessions, track your progress,
+                    and explore your personal focus analytics.
+                </p>
+            </div>
+
+            <div class="top-auth-actions">
+                <a href="login.html" class="signin-button">
+                    Sign In
+                </a>
+                <a href="signup.html" class="signup-top-button" id="signUpButton">
+                    Create Account
+                </a>
+            </div>
 
         </section>
 

@@ -531,8 +531,56 @@ function showHistoryToast(message) {
 
 
 /* ======================================
+   USER SESSION & THEME SYNC
+====================================== */
+
+function syncUserSession() {
+    let currentUser = null;
+    try {
+        currentUser = JSON.parse(localStorage.getItem("artovisionUser"));
+    } catch (error) {
+        currentUser = null;
+    }
+
+    const isLoggedIn = Boolean(currentUser && currentUser.nickname);
+    const sidebarName = document.getElementById("sidebarName");
+    const sidebarStatus = document.getElementById("sidebarStatus");
+    const sidebarAvatar = document.getElementById("sidebarAvatar");
+    const topAvatar = document.getElementById("topAvatar");
+    const signInButton = document.getElementById("signInButton");
+    const notificationButton = document.getElementById("notificationButton");
+
+    if (isLoggedIn) {
+        const nickname = currentUser.nickname;
+        const initial = nickname.charAt(0).toUpperCase();
+        if (sidebarName) sidebarName.textContent = nickname;
+        if (sidebarStatus) sidebarStatus.textContent = "Personal Account";
+        if (sidebarAvatar) sidebarAvatar.textContent = initial;
+        if (topAvatar) topAvatar.textContent = initial;
+        if (signInButton) signInButton.classList.add("hidden");
+        if (notificationButton) notificationButton.classList.remove("hidden");
+    } else {
+        if (sidebarName) sidebarName.textContent = "Guest";
+        if (sidebarStatus) sidebarStatus.textContent = "Guest Mode";
+        if (sidebarAvatar) sidebarAvatar.textContent = "G";
+        if (topAvatar) topAvatar.textContent = "G";
+        if (signInButton) signInButton.classList.remove("hidden");
+        if (notificationButton) notificationButton.classList.add("hidden");
+    }
+
+    try {
+        const savedSettings = JSON.parse(localStorage.getItem("artovisionSettings"));
+        if (savedSettings && savedSettings.darkMode) {
+            document.body.classList.add("settings-dark-preview");
+        }
+    } catch (error) {}
+}
+
+
+/* ======================================
    INITIALIZE
 ====================================== */
 
+syncUserSession();
 updateSummary();
 renderHistory();
