@@ -1,0 +1,549 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ARTOVISION — Settings</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="settings.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="index.html">
+            <span class="brand-mark">
+                <i></i><i></i><i></i>
+            </span>
+            <span>ARTO<span class="brand-light">VISION</span></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+
+        <nav class="main-nav">
+
+            <a class="nav-link" href="index.html">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+
+            <a class="nav-link" href="livesesh.html">
+                <span class="nav-icon">◉</span> Live Session
+            </a>
+
+            <a class="nav-link" href="history.html">
+                <span class="nav-icon">▤</span> Session History
+            </a>
+
+            <a class="nav-link" href="music.html">
+                <span class="nav-icon">♫</span> Music Discovery
+            </a>
+
+            <a class="nav-link" href="analytics.html">
+                <span class="nav-icon">⌁</span> Analytics
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="help-card">
+                <div class="help-icon">✦</div>
+                <strong>Need a little focus?</strong>
+                <p>Your next session is one click away.</p>
+                <a href="livesesh.html" class="text-button">
+                    Start →
+                </a>
+            </div>
+
+            <a class="nav-link settings-link active" href="settings.html">
+                <span class="nav-icon">⚙</span> Settings
+            </a>
+
+            <div class="profile">
+                <div class="avatar" id="sidebarAvatar">A</div>
+
+                <div class="profile-copy">
+                    <strong id="sidebarName">Amanda</strong>
+                    <span>Free account</span>
+                </div>
+
+                <span class="more">···</span>
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <button class="mobile-menu" id="menuToggle">☰</button>
+
+            <div class="breadcrumb">
+                Workspace <span>/</span> Settings
+            </div>
+
+            <div class="top-actions">
+                <button class="icon-button" aria-label="Notifications">♧<b></b></button>
+                <div class="top-avatar" id="topAvatar">A</div>
+            </div>
+
+        </header>
+
+
+        <!-- PAGE HEADING -->
+        <section class="settings-heading">
+
+            <div class="eyebrow">
+                <span class="eyebrow-dot"></span>
+                PERSONALIZE YOUR EXPERIENCE
+            </div>
+
+            <h1>Settings</h1>
+
+            <p>
+                Manage your account and customize your ARTOVISION experience.
+            </p>
+
+        </section>
+
+
+        <!-- SETTINGS LAYOUT -->
+        <div class="settings-layout">
+
+            <!-- SETTINGS NAVIGATION -->
+            <aside class="settings-menu">
+
+                <button class="settings-menu-item active" data-target="accountSection">
+                    <span>♙</span>
+                    Account
+                </button>
+
+                <button class="settings-menu-item" data-target="preferenceSection">
+                    <span>♫</span>
+                    Preferences
+                </button>
+
+                <button class="settings-menu-item" data-target="sessionSection">
+                    <span>◷</span>
+                    Study Session
+                </button>
+
+                <button class="settings-menu-item" data-target="privacySection">
+                    <span>◈</span>
+                    Camera & Privacy
+                </button>
+
+                <button class="settings-menu-item" data-target="notificationSection">
+                    <span>♧</span>
+                    Notifications
+                </button>
+
+            </aside>
+
+
+            <!-- SETTINGS CONTENT -->
+            <div class="settings-content">
+
+
+                <!-- ACCOUNT SETTINGS -->
+                <section class="settings-card" id="accountSection">
+
+                    <div class="settings-card-heading">
+                        <div>
+                            <h2>Account Settings</h2>
+                            <p>Manage your personal account information.</p>
+                        </div>
+                    </div>
+
+
+                    <div class="account-profile">
+
+                        <div class="account-avatar" id="accountAvatar">A</div>
+
+                        <div class="account-profile-info">
+                            <strong id="accountDisplayName">Amanda</strong>
+                            <span>ARTOVISION Member</span>
+                        </div>
+
+                        <button class="secondary-button" id="editProfileButton">
+                            Edit Profile
+                        </button>
+
+                    </div>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="form-grid">
+
+                        <label class="settings-field">
+                            Full Name
+                            <input type="text" id="fullName" value="Amanda">
+                        </label>
+
+                        <label class="settings-field">
+                            Email Address
+                            <input type="email" id="emailAddress" value="amanda@example.com">
+                        </label>
+
+                    </div>
+
+
+                    <div class="settings-actions">
+                        <button class="primary-button" id="saveProfileButton">
+                            Save Changes
+                        </button>
+                    </div>
+
+                </section>
+
+
+                <!-- PREFERENCES -->
+                <section class="settings-card" id="preferenceSection">
+
+                    <div class="settings-card-heading">
+                        <div>
+                            <h2>Preferences</h2>
+                            <p>Customize your music and interface preferences.</p>
+                        </div>
+                    </div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Preferred Music Category</strong>
+                            <span>Choose your preferred music for study sessions.</span>
+                        </div>
+
+                        <select id="musicPreference">
+                            <option value="Focus">Focus</option>
+                            <option value="Ambient">Ambient</option>
+                            <option value="Relax">Relax</option>
+                            <option value="Energize">Energize</option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Dark Mode</strong>
+                            <span>Switch to a darker interface appearance.</span>
+                        </div>
+
+                        <label class="switch">
+                            <input type="checkbox" id="darkModeToggle">
+                            <span class="slider"></span>
+                        </label>
+
+                    </div>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Music Autoplay</strong>
+                            <span>Automatically start recommended music during sessions.</span>
+                        </div>
+
+                        <label class="switch">
+                            <input type="checkbox" id="autoplayToggle">
+                            <span class="slider"></span>
+                        </label>
+
+                    </div>
+
+                </section>
+
+
+                <!-- SESSION SETTINGS -->
+                <section class="settings-card" id="sessionSection">
+
+                    <div class="settings-card-heading">
+                        <div>
+                            <h2>Study Session</h2>
+                            <p>Set your preferred study session behavior.</p>
+                        </div>
+                    </div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Default Session Duration</strong>
+                            <span>Choose how long your study session should run.</span>
+                        </div>
+
+                        <select id="sessionDuration">
+                            <option value="25">25 minutes</option>
+                            <option value="30">30 minutes</option>
+                            <option value="45" selected>45 minutes</option>
+                            <option value="60">60 minutes</option>
+                            <option value="90">90 minutes</option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Music Recommendation Mode</strong>
+                            <span>Choose how music recommendations are selected.</span>
+                        </div>
+
+                        <select id="recommendationMode">
+                            <option value="adaptive">Adaptive Mode</option>
+                            <option value="manual">Manual Mode</option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="mode-description" id="modeDescription">
+                        ARTOVISION recommends music based on your detected visual attention state.
+                    </div>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Session Reminder</strong>
+                            <span>Enable a reminder when your session is complete.</span>
+                        </div>
+
+                        <label class="switch">
+                            <input type="checkbox" id="reminderToggle" checked>
+                            <span class="slider"></span>
+                        </label>
+
+                    </div>
+
+
+                    <div class="settings-actions">
+                        <button class="primary-button" id="saveSessionButton">
+                            Save Preferences
+                        </button>
+                    </div>
+
+                </section>
+
+
+                <!-- CAMERA & PRIVACY -->
+                <section class="settings-card" id="privacySection">
+
+                    <div class="settings-card-heading">
+                        <div>
+                            <h2>Camera & Privacy</h2>
+                            <p>Manage camera access and your data preferences.</p>
+                        </div>
+                    </div>
+
+
+                    <div class="privacy-info">
+
+                        <div class="privacy-icon">◉</div>
+
+                        <div>
+                            <strong>Camera Access</strong>
+                            <p>
+                                ARTOVISION uses your camera during live sessions
+                                to estimate visual attention and user state.
+                            </p>
+                            <span class="camera-status" id="cameraStatus">
+                                Camera permission has not been checked.
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <button class="secondary-button" id="checkCameraButton">
+                        Check Camera Permission
+                    </button>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Save Session History</strong>
+                            <span>Allow session summaries to be saved for later review.</span>
+                        </div>
+
+                        <label class="switch">
+                            <input type="checkbox" id="saveHistoryToggle" checked>
+                            <span class="slider"></span>
+                        </label>
+
+                    </div>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="privacy-note">
+                        <span>ⓘ</span>
+                        <p>
+                            Camera access is only requested when needed.
+                            This prototype does not upload or store webcam recordings.
+                        </p>
+                    </div>
+
+                </section>
+
+
+                <!-- NOTIFICATIONS -->
+                <section class="settings-card" id="notificationSection">
+
+                    <div class="settings-card-heading">
+                        <div>
+                            <h2>Notifications</h2>
+                            <p>Choose which notifications you want to receive.</p>
+                        </div>
+                    </div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Session Reminders</strong>
+                            <span>Get notified when your study session ends.</span>
+                        </div>
+
+                        <label class="switch">
+                            <input type="checkbox" id="sessionNotification" checked>
+                            <span class="slider"></span>
+                        </label>
+
+                    </div>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Music Recommendations</strong>
+                            <span>Receive updates about recommended playlists.</span>
+                        </div>
+
+                        <label class="switch">
+                            <input type="checkbox" id="musicNotification" checked>
+                            <span class="slider"></span>
+                        </label>
+
+                    </div>
+
+
+                    <div class="settings-divider"></div>
+
+
+                    <div class="setting-option">
+
+                        <div class="setting-option-info">
+                            <strong>Weekly Study Summary</strong>
+                            <span>Receive a weekly overview of your study activity.</span>
+                        </div>
+
+                        <label class="switch">
+                            <input type="checkbox" id="weeklyNotification">
+                            <span class="slider"></span>
+                        </label>
+
+                    </div>
+
+
+                    <div class="settings-actions">
+                        <button class="primary-button" id="saveNotificationButton">
+                            Save Settings
+                        </button>
+                    </div>
+
+                </section>
+
+
+                <!-- DANGER ZONE -->
+                <section class="settings-card danger-card">
+
+                    <div class="settings-card-heading">
+                        <div>
+                            <h2>Account Actions</h2>
+                            <p>Manage your account session.</p>
+                        </div>
+                    </div>
+
+                    <div class="setting-option">
+                        <div class="setting-option-info">
+                            <strong>Sign Out</strong>
+                            <span>Sign out from your ARTOVISION account.</span>
+                        </div>
+
+                        <button class="secondary-button" id="signOutButton">
+                            Sign Out
+                        </button>
+                    </div>
+
+                </section>
+
+
+            </div>
+
+        </div>
+
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <span>© 2026 ARTOVISION</span>
+            <span>Made for a more mindful study routine <b>✦</b></span>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- TOAST -->
+<div class="toast" id="settingsToast" role="status"></div>
+
+
+<script src="settings.js"></script>
+
+</body>
+</html>
