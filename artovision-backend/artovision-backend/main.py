@@ -1,0 +1,176 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+import sqlite3
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+DB_PATH = Path(__file__).resolve().parent / "artovision.db"
+
+def db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    with db() as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS music_tracks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL, artist TEXT NOT NULL, category TEXT NOT NULL,
+            duration_seconds INTEGER, audio_url TEXT, cover_url TEXT,
+            is_active INTEGER NOT NULL DEFAULT 1
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT,
+            started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            ended_at TEXT, is_guest INTEGER NOT NULL DEFAULT 0
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS detection_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER,
+            status TEXT NOT NULL, confidence REAL NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(session_id) REFERENCES sessions(id)
+        )""")
+        count = conn.execute("SELECT COUNT(*) AS n FROM music_tracks").fetchone()["n"]
+        if count == 0:
+            conn.executemany("""INSERT INTO music_tracks
+                (title, artist, category, duration_seconds)
+                VALUES (?, ?, ?, ?)""", [
+                ("Quiet Focus", "ARTOVISION Sample", "Focus", 210),
+                ("Deep Work", "ARTOVISION Sample", "Focus", 185),
+                ("Soft Ambient", "ARTOVISION Sample", "Ambient", 240),
+                ("Calm Space", "ARTOVISION Sample", "Relax", 195),
+                ("Gentle Reset", "ARTOVISION Sample", "Relax", 225),
+                ("Wake Up", "ARTOVISION Sample", "Energize", 180),
+                ("Light Energy", "ARTOVISION Sample", "Energize", 200),
+            ])
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+app = FastAPI(title="ARTOVISION Backend API", version="0.1.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5500", "http://localhost:5500",
+        "http://127.0.0.1:5501", "http://localhost:5501",
+        "http://127.0.0.1:8000", "http://localhost:8000",
+    ],
+    allow_credentials=True, allow_methods=["*"], allow_headers=["*"],
+)
+
+class DetectionInput(BaseModel):
+    status: str
+    confidence: float = Field(ge=0, le=1)
+    session_id: Optional[int] = None
+
+class SessionStartInput(BaseModel):
+    user_id: Optional[str] = None
+    is_guest: bool = True
+
+RECOMMENDATION_CATEGORY = {
+    "Focused": "Ambient",
+    "Distracted": "Focus",
+    "Drowsy": "Energize",
+}
+
+def track_dict(row):
+    return dict(row) if row else None
+
+def choose_recommendation(status: str):
+    category = RECOMMENDATION_CATEGORY.get(status)
+    if category is None:
+        raise HTTPException(400, "Unknown status. Use Focused, Distracted, or Drowsy.")
+    with db() as conn:
+        row = conn.execute("""SELECT id, title, artist, category, duration_seconds,
+            audio_url, cover_url FROM music_tracks
+            WHERE category = ? AND is_active = 1 ORDER BY RANDOM() LIMIT 1""",
+            (category,)).fetchone()
+        if row is None:
+            row = conn.execute("""SELECT id, title, artist, category, duration_seconds,
+                audio_url, cover_url FROM music_tracks
+                WHERE is_active = 1 ORDER BY RANDOM() LIMIT 1""").fetchone()
+    return track_dict(row)
+
+@app.get("/")
+def root():
+    return {"message": "ARTOVISION Backend is running", "docs": "/docs"}
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok", "service": "ARTOVISION Backend"}
+
+@app.get("/api/music")
+def get_music(category: Optional[str] = Query(None), q: Optional[str] = Query(None)):
+    sql = """SELECT id, title, artist, category, duration_seconds, audio_url, cover_url
+             FROM music_tracks WHERE is_active = 1"""
+    params = []
+    if category and category.lower() != "all":
+        sql += " AND LOWER(category) = LOWER(?)"
+        params.append(category)
+    if q:
+        sql += " AND (LOWER(title) LIKE LOWER(?) OR LOWER(artist) LIKE LOWER(?))"
+        params.extend([f"%{q}%", f"%{q}%"])
+    sql += " ORDER BY title"
+    with db() as conn:
+        rows = conn.execute(sql, params).fetchall()
+    return {"items": [dict(row) for row in rows], "total": len(rows)}
+
+@app.post("/api/sessions/start")
+def start_session(payload: SessionStartInput):
+    # Guest sessions are temporary and are not stored.
+    if payload.is_guest:
+        return {"session_id": None, "saved": False,
+                "message": "Guest session started. This session will not be saved."}
+    if not payload.user_id:
+        raise HTTPException(400, "user_id is required for a saved session.")
+    with db() as conn:
+        cur = conn.execute("INSERT INTO sessions (user_id, is_guest) VALUES (?, 0)",
+                           (payload.user_id,))
+        session_id = cur.lastrowid
+    return {"session_id": session_id, "saved": True, "message": "Session started."}
+
+@app.post("/api/sessions/{session_id}/end")
+def end_session(session_id: int):
+    with db() as conn:
+        cur = conn.execute("""UPDATE sessions SET ended_at = CURRENT_TIMESTAMP
+                              WHERE id = ? AND ended_at IS NULL""", (session_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(404, "Session not found or already ended.")
+    return {"session_id": session_id, "message": "Session ended."}
+
+@app.post("/api/detect")
+def receive_detection(payload: DetectionInput):
+    allowed = {"Focused", "Distracted", "Drowsy"}
+    if payload.status not in allowed:
+        raise HTTPException(400, f"status must be one of: {', '.join(sorted(allowed))}")
+    if payload.session_id is not None:
+        with db() as conn:
+            session = conn.execute("SELECT id, ended_at FROM sessions WHERE id = ?",
+                                   (payload.session_id,)).fetchone()
+            if session is None or session["ended_at"] is not None:
+                raise HTTPException(404, "Active session not found.")
+            conn.execute("""INSERT INTO detection_events (session_id, status, confidence)
+                            VALUES (?, ?, ?)""",
+                         (payload.session_id, payload.status, payload.confidence))
+    return {
+        "detected_status": payload.status,
+        "confidence": payload.confidence,
+        "recommendation": choose_recommendation(payload.status),
+        "message": "Recommendation generated."
+    }
+
+@app.get("/api/sessions")
+def get_sessions(user_id: str = Query(...)):
+    with db() as conn:
+        rows = conn.execute("""SELECT s.id, s.user_id, s.started_at, s.ended_at,
+            COUNT(d.id) AS detection_count
+            FROM sessions s LEFT JOIN detection_events d ON d.session_id = s.id
+            WHERE s.user_id = ? GROUP BY s.id ORDER BY s.started_at DESC""",
+            (user_id,)).fetchall()
+    return {"items": [dict(row) for row in rows], "total": len(rows)}
