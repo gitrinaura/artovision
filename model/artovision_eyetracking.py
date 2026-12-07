@@ -1,0 +1,209 @@
+"""
+ARTOVISION - Eye Tracking Prototype (Stage 1)
+Webcam -> MediaPipe Face Landmarker -> face / eye / iris landmark visualization.
+
+Install:
+    python -m pip install mediapipe opencv-python numpy
+
+Place the model asset at:
+    model/weights/face_landmarker.task
+
+This file should be saved in:
+    model/inference/artovision_eye_tracking.py
+
+Run:
+    python artovision_eye_tracking.py
+
+Press Q or ESC to quit.
+"""
+
+from pathlib import Path
+import time
+
+import cv2
+import mediapipe as mp
+import numpy as np
+
+
+CAMERA_INDEX = 0
+CAMERA_WIDTH = 1280
+CAMERA_HEIGHT = 720
+MAX_FACES = 1
+
+# This script is in model/inference; the model is in model/weights.
+MODEL_PATH = Path(__file__).resolve().parents[1] / "weights" / "face_landmarker.task"
+
+# MediaPipe Face Landmarker eye and iris landmark indices.
+RIGHT_EYE = [33, 160, 158, 133, 153, 144, 33]
+LEFT_EYE = [362, 385, 387, 263, 373, 380, 362]
+RIGHT_IRIS = [468, 469, 470, 471, 472]
+LEFT_IRIS = [473, 474, 475, 476, 477]
+
+FACE_COLOR = (150, 110, 230)  # BGR
+EYE_COLOR = (0, 220, 255)
+IRIS_COLOR = (0, 80, 255)
+
+
+def to_pixel(landmark, width, height):
+    x = max(0, min(width - 1, int(landmark.x * width)))
+    y = max(0, min(height - 1, int(landmark.y * height)))
+    return x, y
+
+
+def draw_connections(frame, landmarks, indices, color, thickness=2):
+    h, w = frame.shape[:2]
+    points = [to_pixel(landmarks[i], w, h) for i in indices if i < len(landmarks)]
+    if len(points) >= 2:
+        cv2.polylines(
+            frame, [np.asarray(points, dtype=np.int32)],
+            False, color, thickness, cv2.LINE_AA
+        )
+
+
+def draw_points(frame, landmarks, indices, color, radius=2):
+    h, w = frame.shape[:2]
+    for index in indices:
+        if index < len(landmarks):
+            cv2.circle(frame, to_pixel(landmarks[index], w, h),
+                       radius, color, -1, cv2.LINE_AA)
+
+
+def draw_face_landmarks(frame, landmarks):
+    h, w = frame.shape[:2]
+
+    # Draw the full face landmark set.
+    for point in landmarks:
+        cv2.circle(frame, to_pixel(point, w, h), 1,
+                   FACE_COLOR, -1, cv2.LINE_AA)
+
+    # Highlight eye contours and iris landmarks.
+    draw_connections(frame, landmarks, RIGHT_EYE, EYE_COLOR)
+    draw_connections(frame, landmarks, LEFT_EYE, EYE_COLOR)
+    draw_points(frame, landmarks, RIGHT_IRIS, IRIS_COLOR, 3)
+    draw_points(frame, landmarks, LEFT_IRIS, IRIS_COLOR, 3)
+
+    # Mark approximate iris centers.
+    for index in (468, 473):
+        if index < len(landmarks):
+            cv2.circle(frame, to_pixel(landmarks[index], w, h),
+                       5, (0, 255, 100), 2, cv2.LINE_AA)
+
+
+def create_landmarker():
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError(
+            "Face Landmarker model asset not found. Expected file:\n"
+            f"{MODEL_PATH}\n"
+            "Download face_landmarker.task and place it in model/weights/."
+        )
+
+    options = mp.tasks.vision.FaceLandmarkerOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL_PATH)),
+        running_mode=mp.tasks.vision.RunningMode.VIDEO,
+        num_faces=MAX_FACES,
+        min_face_detection_confidence=0.5,
+        min_face_presence_confidence=0.5,
+        min_tracking_confidence=0.5,
+        output_face_blendshapes=False,
+        output_facial_transformation_matrixes=False,
+    )
+    return mp.tasks.vision.FaceLandmarker.create_from_options(options)
+
+
+def main():
+    landmarker = create_landmarker()
+
+    # CAP_DSHOW is suitable for Windows. If it fails on your setup,
+    # replace this with cv2.VideoCapture(CAMERA_INDEX).
+    camera = cv2.VideoCapture(CAMERA_INDEX, cv2.CAP_DSHOW)
+    camera.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
+    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_HEIGHT)
+
+    if not camera.isOpened():
+        landmarker.close()
+        raise RuntimeError(
+            "Webcam could not be opened. Try CAMERA_INDEX = 1 "
+            "or close other applications using the camera."
+        )
+
+    print("ARTOVISION MediaPipe Face Landmarker is running.")
+    print("Press Q or ESC to quit.")
+
+    previous_time = time.perf_counter()
+    fps = 0.0
+    last_timestamp_ms = -1
+
+    try:
+        while True:
+            success, frame = camera.read()
+            if not success:
+                print("Could not read webcam frame.")
+                break
+
+            frame = cv2.flip(frame, 1)
+            h, w = frame.shape[:2]
+
+            rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            mp_image = mp.Image(
+                image_format=mp.ImageFormat.SRGB,
+                data=rgb_frame
+            )
+
+            # VIDEO mode needs strictly increasing timestamps.
+            timestamp_ms = int(time.perf_counter() * 1000)
+            timestamp_ms = max(timestamp_ms, last_timestamp_ms + 1)
+            last_timestamp_ms = timestamp_ms
+
+            result = landmarker.detect_for_video(mp_image, timestamp_ms)
+
+            face_detected = len(result.face_landmarks) > 0
+            landmark_count = 0
+
+            if face_detected:
+                landmarks = result.face_landmarks[0]
+                landmark_count = len(landmarks)
+                draw_face_landmarks(frame, landmarks)
+
+            now = time.perf_counter()
+            delta = now - previous_time
+            if delta > 0:
+                instant_fps = 1.0 / delta
+                fps = instant_fps if fps == 0 else 0.85 * fps + 0.15 * instant_fps
+            previous_time = now
+
+            # Information panel.
+            cv2.rectangle(frame, (12, 12), (410, 125), (35, 30, 45), -1)
+            cv2.rectangle(frame, (12, 12), (410, 125), (150, 110, 230), 2)
+
+            cv2.putText(frame, "ARTOVISION - MEDIAPIPE LANDMARKER",
+                        (25, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
+                        (220, 195, 255), 2, cv2.LINE_AA)
+
+            face_label = "Detected" if face_detected else "Not detected"
+            face_color = (80, 240, 120) if face_detected else (80, 100, 255)
+
+            cv2.putText(frame, f"Face: {face_label}", (25, 68),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.58,
+                        face_color, 2, cv2.LINE_AA)
+            cv2.putText(frame, f"Landmarks: {landmark_count}   FPS: {fps:.1f}",
+                        (25, 98), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
+                        (255, 255, 255), 2, cv2.LINE_AA)
+            cv2.putText(frame, "Q / ESC: quit", (18, h - 20),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.55,
+                        (230, 230, 230), 1, cv2.LINE_AA)
+
+            cv2.imshow("ARTOVISION - MediaPipe Face Landmarker", frame)
+
+            key = cv2.waitKey(1) & 0xFF
+            if key == ord("q") or key == 27:
+                break
+
+    finally:
+        camera.release()
+        landmarker.close()
+        cv2.destroyAllWindows()
+        print("Webcam and MediaPipe Face Landmarker closed.")
+
+
+if __name__ == "__main__":
+    main()
