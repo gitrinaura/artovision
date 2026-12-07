@@ -28,7 +28,8 @@ from landmark_processor import LandmarkProcessor
 from eyefeature_extractor import EyeFeatureExtractor
 from gaze_estimator import GazeEstimator
 from attention_analyzer import AttentionAnalyzer
-
+import json
+from model_output import ModelOutputFormatter
 
 CAMERA_INDEX = 0
 CAMERA_WIDTH = 1280
@@ -138,6 +139,7 @@ def main():
     attention_analyzer = AttentionAnalyzer(
         away_duration=2.0
     )
+    output_formatter = ModelOutputFormatter()
 
     # CAP_DSHOW is suitable for Windows. If it fails on your setup,
     # replace this with cv2.VideoCapture(CAMERA_INDEX).
@@ -158,6 +160,7 @@ def main():
     previous_time = time.perf_counter()
     fps = 0.0
     last_timestamp_ms = -1
+    last_output_time = 0
 
     try:
         while True:
@@ -208,6 +211,14 @@ def main():
                     eye_features
                 )
 
+                model_output = output_formatter.build_output(
+                    face_detected=face_detected,
+                    fps=fps,
+                    eye_features=eye_features,
+                    gaze_features=gaze_features,
+                    attention_status=attention_status
+                )
+
                 draw_face_landmarks(frame, smoothed_landmarks)
 
             else:
@@ -217,6 +228,18 @@ def main():
                 gaze_features = None
                 attention_analyzer.reset()
                 attention_status = "Uncertain"
+                model_output = output_formatter.build_output(
+                    face_detected=False,
+                    fps=fps,
+                    attention_status="Uncertain"
+                )
+
+            # Print model output once per second
+            current_time = time.time()
+
+            if current_time - last_output_time >= 1.0:
+                print(json.dumps(model_output, indent=4))
+                last_output_time = current_time
 
             now = time.perf_counter()
             delta = now - previous_time
