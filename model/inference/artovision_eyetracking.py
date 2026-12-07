@@ -20,6 +20,7 @@ Press Q or ESC to quit.
 
 from pathlib import Path
 import time
+import requests
 
 import cv2
 import mediapipe as mp
@@ -38,6 +39,7 @@ MAX_FACES = 1
 
 # This script is in model/inference; the model is in model/weights.
 MODEL_PATH = Path(__file__).resolve().parents[1] / "weights" / "face_landmarker.task"
+API_URL = "http://127.0.0.1:8000/api/model-output"
 
 # MediaPipe Face Landmarker eye and iris landmark indices.
 RIGHT_EYE = [33, 160, 158, 133, 153, 144, 33]
@@ -161,6 +163,12 @@ def main():
     fps = 0.0
     last_timestamp_ms = -1
     last_output_time = 0
+    previous_time = time.perf_counter()
+    fps = 0.0
+    last_timestamp_ms = -1
+
+    last_output_time = 0
+    last_send_time = 0
 
     try:
         while True:
@@ -235,7 +243,28 @@ def main():
                 )
 
             # Print model output once per second
+            
+            # Send model output to FastAPI once per second
             current_time = time.time()
+
+            if current_time - last_send_time >= 1.0:
+
+                try:
+                    response = requests.post(
+                        API_URL,
+                        json=model_output,
+                        timeout=1
+                    )
+
+                    response.raise_for_status()
+
+                    print("Model output sent successfully!")
+
+                except requests.RequestException as error:
+                    print(f"Backend connection error: {error}")
+
+                last_send_time = current_time
+
 
             if current_time - last_output_time >= 1.0:
                 print(json.dumps(model_output, indent=4))

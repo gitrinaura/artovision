@@ -69,6 +69,34 @@ class DetectionInput(BaseModel):
     confidence: float = Field(ge=0, le=1)
     session_id: Optional[int] = None
 
+
+class EyeFeaturesInput(BaseModel):
+    right_ear: float = Field(ge=0)
+    left_ear: float = Field(ge=0)
+    average_ear: float = Field(ge=0)
+    eye_closed: bool
+    blink_count: int = Field(ge=0)
+    closed_duration: float = Field(ge=0)
+    long_closure: bool
+    perclos: float = Field(ge=0, le=1)
+
+
+class GazeFeaturesInput(BaseModel):
+    gaze_x: Optional[float] = None
+    gaze_y: Optional[float] = None
+    horizontal: str
+    vertical: str
+
+
+class ModelOutputInput(BaseModel):
+    timestamp: str
+    face_detected: bool
+    fps: float = Field(ge=0)
+    eye_features: Optional[EyeFeaturesInput] = None
+    gaze_features: Optional[GazeFeaturesInput] = None
+    attention_status: str
+
+
 class SessionStartInput(BaseModel):
     user_id: Optional[str] = None
     is_guest: bool = True
@@ -164,6 +192,17 @@ def receive_detection(payload: DetectionInput):
         "recommendation": choose_recommendation(payload.status),
         "message": "Recommendation generated."
     }
+
+
+@app.post("/api/model-output")
+def receive_model_output(payload: ModelOutputInput):
+
+    return {
+        "success": True,
+        "message": "Model output received successfully.",
+        "data": payload.model_dump()
+    }
+
 
 @app.get("/api/sessions")
 def get_sessions(user_id: str = Query(...)):
