@@ -17,12 +17,14 @@ Run:
 Press Q or ESC to quit.
 """
 
+
 from pathlib import Path
 import time
 
 import cv2
 import mediapipe as mp
 import numpy as np
+from landmark_processor import LandmarkProcessor
 
 
 CAMERA_INDEX = 0
@@ -45,8 +47,18 @@ IRIS_COLOR = (0, 80, 255)
 
 
 def to_pixel(landmark, width, height):
-    x = max(0, min(width - 1, int(landmark.x * width)))
-    y = max(0, min(height - 1, int(landmark.y * height)))
+
+    # Support MediaPipe landmark object and NumPy array
+    if isinstance(landmark, np.ndarray):
+        x_coord = landmark[0]
+        y_coord = landmark[1]
+    else:
+        x_coord = landmark.x
+        y_coord = landmark.y
+
+    x = max(0, min(width - 1, int(x_coord * width)))
+    y = max(0, min(height - 1, int(y_coord * height)))
+
     return x, y
 
 
@@ -112,6 +124,7 @@ def create_landmarker():
 
 def main():
     landmarker = create_landmarker()
+    processor = LandmarkProcessor(alpha=0.35)
 
     # CAP_DSHOW is suitable for Windows. If it fails on your setup,
     # replace this with cv2.VideoCapture(CAMERA_INDEX).
@@ -162,41 +175,52 @@ def main():
             if face_detected:
                 landmarks = result.face_landmarks[0]
                 landmark_count = len(landmarks)
-                draw_face_landmarks(frame, landmarks)
 
-            now = time.perf_counter()
-            delta = now - previous_time
-            if delta > 0:
-                instant_fps = 1.0 / delta
-                fps = instant_fps if fps == 0 else 0.85 * fps + 0.15 * instant_fps
-            previous_time = now
+                # Stage 2: Landmark Processing
+                smoothed_landmarks, normalized_landmarks = processor.process(
+                    landmarks
+                )
 
-            # Information panel.
-            cv2.rectangle(frame, (12, 12), (410, 125), (35, 30, 45), -1)
-            cv2.rectangle(frame, (12, 12), (410, 125), (150, 110, 230), 2)
+                # Visualize smoothed landmarks
+                draw_face_landmarks(frame, smoothed_landmarks)
 
-            cv2.putText(frame, "ARTOVISION - MEDIAPIPE LANDMARKER",
-                        (25, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
-                        (220, 195, 255), 2, cv2.LINE_AA)
+            else:
+                # Reset smoothing history when face is lost
+                processor.reset()
 
-            face_label = "Detected" if face_detected else "Not detected"
-            face_color = (80, 240, 120) if face_detected else (80, 100, 255)
+                now = time.perf_counter()
+                delta = now - previous_time
+                if delta > 0:
+                    instant_fps = 1.0 / delta
+                    fps = instant_fps if fps == 0 else 0.85 * fps + 0.15 * instant_fps
+                previous_time = now
 
-            cv2.putText(frame, f"Face: {face_label}", (25, 68),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.58,
-                        face_color, 2, cv2.LINE_AA)
-            cv2.putText(frame, f"Landmarks: {landmark_count}   FPS: {fps:.1f}",
-                        (25, 98), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
-                        (255, 255, 255), 2, cv2.LINE_AA)
-            cv2.putText(frame, "Q / ESC: quit", (18, h - 20),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.55,
-                        (230, 230, 230), 1, cv2.LINE_AA)
+                # Information panel.
+                cv2.rectangle(frame, (12, 12), (410, 125), (35, 30, 45), -1)
+                cv2.rectangle(frame, (12, 12), (410, 125), (150, 110, 230), 2)
 
-            cv2.imshow("ARTOVISION - MediaPipe Face Landmarker", frame)
+                cv2.putText(frame, "ARTOVISION - MEDIAPIPE LANDMARKER",
+                            (25, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
+                            (220, 195, 255), 2, cv2.LINE_AA)
 
-            key = cv2.waitKey(1) & 0xFF
-            if key == ord("q") or key == 27:
-                break
+                face_label = "Detected" if face_detected else "Not detected"
+                face_color = (80, 240, 120) if face_detected else (80, 100, 255)
+
+                cv2.putText(frame, f"Face: {face_label}", (25, 68),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.58,
+                            face_color, 2, cv2.LINE_AA)
+                cv2.putText(frame, f"Landmarks: {landmark_count}   FPS: {fps:.1f}",
+                            (25, 98), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
+                            (255, 255, 255), 2, cv2.LINE_AA)
+                cv2.putText(frame, "Q / ESC: quit", (18, h - 20),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.55,
+                            (230, 230, 230), 1, cv2.LINE_AA)
+
+                cv2.imshow("ARTOVISION - MediaPipe Face Landmarker", frame)
+
+                key = cv2.waitKey(1) & 0xFF
+                if key == ord("q") or key == 27:
+                    break
 
     finally:
         camera.release()
