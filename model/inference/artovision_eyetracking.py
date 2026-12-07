@@ -25,6 +25,7 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from landmark_processor import LandmarkProcessor
+from eyefeature_extractor import EyeFeatureExtractor
 
 
 CAMERA_INDEX = 0
@@ -125,6 +126,10 @@ def create_landmarker():
 def main():
     landmarker = create_landmarker()
     processor = LandmarkProcessor(alpha=0.35)
+    eye_extractor = EyeFeatureExtractor(
+    ear_threshold=0.21,
+    blink_consecutive_frames=2
+)
 
     # CAP_DSHOW is suitable for Windows. If it fails on your setup,
     # replace this with cv2.VideoCapture(CAMERA_INDEX).
@@ -176,17 +181,21 @@ def main():
                 landmarks = result.face_landmarks[0]
                 landmark_count = len(landmarks)
 
-                # Stage 2: Landmark Processing
                 smoothed_landmarks, normalized_landmarks = processor.process(
                     landmarks
                 )
 
-                # Visualize smoothed landmarks
+                # Extract eye features
+                eye_features = eye_extractor.extract_features(
+                    normalized_landmarks
+                )
+
                 draw_face_landmarks(frame, smoothed_landmarks)
 
             else:
-                # Reset smoothing history when face is lost
                 processor.reset()
+                eye_extractor.reset()
+                eye_features = None
 
             now = time.perf_counter()
             delta = now - previous_time
@@ -196,8 +205,8 @@ def main():
             previous_time = now
 
             # Information panel.
-            cv2.rectangle(frame, (12, 12), (410, 125), (35, 30, 45), -1)
-            cv2.rectangle(frame, (12, 12), (410, 125), (150, 110, 230), 2)
+            cv2.rectangle(frame, (12, 12), (410, 210), (35, 30, 45), -1)
+            cv2.rectangle(frame, (12, 12), (410, 210), (150, 110, 230), 2)
 
             cv2.putText(frame, "ARTOVISION - MEDIAPIPE LANDMARKER",
                         (25, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
@@ -212,6 +221,38 @@ def main():
             cv2.putText(frame, f"Landmarks: {landmark_count}   FPS: {fps:.1f}",
                         (25, 98), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
                         (255, 255, 255), 2, cv2.LINE_AA)
+
+            if eye_features is not None:
+                cv2.putText(
+                    frame,
+                    f"EAR: {eye_features['average_ear']:.3f}",
+                    (20, 130),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (255, 255, 255),
+                    2
+                )
+
+                cv2.putText(
+                    frame,
+                    f"Blinks: {eye_features['blink_count']}",
+                    (20, 160),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (255, 255, 255),
+                    2
+                )
+
+                cv2.putText(
+                    frame,
+                    f"Eye: {'Closed' if eye_features['eye_closed'] else 'Open'}",
+                    (20, 190),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (255, 255, 255),
+                    2
+                )
+            
             cv2.putText(frame, "Q / ESC: quit", (18, h - 20),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.55,
                         (230, 230, 230), 1, cv2.LINE_AA)
@@ -221,6 +262,7 @@ def main():
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q") or key == 27:
                 break
+
 
     finally:
         camera.release()
