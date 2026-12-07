@@ -2,7 +2,7 @@ import numpy as np
 
 
 class EyeFeatureExtractor:
-    def __init__(self, ear_threshold=0.23, blink_consecutive_frames=1):
+    def __init__(self, ear_threshold=0.24, blink_consecutive_frames=1):
         self.ear_threshold = ear_threshold
         self.blink_consecutive_frames = blink_consecutive_frames
 

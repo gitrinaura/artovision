@@ -13,8 +13,8 @@ class GazeEstimator:
         self.LEFT_IRIS = [473, 474, 475, 476, 477]
 
         # Direction thresholds
-        self.LEFT_THRESHOLD = 0.35
-        self.RIGHT_THRESHOLD = 0.65
+        self.LEFT_THRESHOLD = 0.42
+        self.RIGHT_THRESHOLD = 0.58
 
         self.UP_THRESHOLD = 0.35
         self.DOWN_THRESHOLD = 0.65

@@ -27,6 +27,7 @@ import numpy as np
 from landmark_processor import LandmarkProcessor
 from eyefeature_extractor import EyeFeatureExtractor
 from gaze_estimator import GazeEstimator
+from attention_analyzer import AttentionAnalyzer
 
 
 CAMERA_INDEX = 0
@@ -131,6 +132,9 @@ def main():
     ear_threshold=0.21,
     blink_consecutive_frames=2)
     gaze_estimator = GazeEstimator()
+    attention_analyzer = AttentionAnalyzer(
+    away_duration=2.0
+)
 
     # CAP_DSHOW is suitable for Windows. If it fails on your setup,
     # replace this with cv2.VideoCapture(CAMERA_INDEX).
@@ -196,6 +200,11 @@ def main():
                     eye_features
                 )
 
+                attention_status = attention_analyzer.analyze(
+                    gaze_features,
+                    eye_features
+                )
+
                 draw_face_landmarks(frame, smoothed_landmarks)
 
             else:
@@ -203,6 +212,8 @@ def main():
                 eye_extractor.reset()
                 eye_features = None
                 gaze_features = None
+                attention_analyzer.reset()
+                attention_status = "Uncertain"
 
             now = time.perf_counter()
             delta = now - previous_time
@@ -212,8 +223,8 @@ def main():
             previous_time = now
 
             # Information panel.
-            cv2.rectangle(frame, (12, 12), (410, 330), (35, 30, 45), -1)
-            cv2.rectangle(frame, (12, 12), (410, 330), (150, 110, 230), 2)
+            cv2.rectangle(frame, (12, 12), (410, 380), (35, 30, 45), -1)
+            cv2.rectangle(frame, (12, 12), (410, 380), (150, 110, 230), 2)
 
             cv2.putText(frame, "ARTOVISION - MEDIAPIPE LANDMARKER",
                         (25, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
@@ -296,6 +307,17 @@ def main():
                     frame,
                     f"Raw Y: {gaze_features['gaze_y']:.2f}",
                     (20, 310),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
+                    (255, 255, 255),
+                    2
+                )
+
+            if face_detected:
+                cv2.putText(
+                    frame,
+                    f"Attention: {attention_status}",
+                    (20, 350),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.6,
                     (255, 255, 255),
