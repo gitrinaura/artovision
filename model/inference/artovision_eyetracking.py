@@ -26,6 +26,7 @@ import mediapipe as mp
 import numpy as np
 from landmark_processor import LandmarkProcessor
 from eyefeature_extractor import EyeFeatureExtractor
+from gaze_estimator import GazeEstimator
 
 
 CAMERA_INDEX = 0
@@ -128,8 +129,8 @@ def main():
     processor = LandmarkProcessor(alpha=0.35)
     eye_extractor = EyeFeatureExtractor(
     ear_threshold=0.21,
-    blink_consecutive_frames=2
-)
+    blink_consecutive_frames=2)
+    gaze_estimator = GazeEstimator()
 
     # CAP_DSHOW is suitable for Windows. If it fails on your setup,
     # replace this with cv2.VideoCapture(CAMERA_INDEX).
@@ -190,12 +191,18 @@ def main():
                     normalized_landmarks
                 )
 
+                gaze_features = gaze_estimator.extract_gaze(
+                    normalized_landmarks,
+                    eye_features
+                )
+
                 draw_face_landmarks(frame, smoothed_landmarks)
 
             else:
                 processor.reset()
                 eye_extractor.reset()
                 eye_features = None
+                gaze_features = None
 
             now = time.perf_counter()
             delta = now - previous_time
@@ -205,8 +212,8 @@ def main():
             previous_time = now
 
             # Information panel.
-            cv2.rectangle(frame, (12, 12), (410, 210), (35, 30, 45), -1)
-            cv2.rectangle(frame, (12, 12), (410, 210), (150, 110, 230), 2)
+            cv2.rectangle(frame, (12, 12), (410, 330), (35, 30, 45), -1)
+            cv2.rectangle(frame, (12, 12), (410, 330), (150, 110, 230), 2)
 
             cv2.putText(frame, "ARTOVISION - MEDIAPIPE LANDMARKER",
                         (25, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
@@ -249,6 +256,48 @@ def main():
                     (20, 190),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.7,
+                    (255, 255, 255),
+                    2
+                )
+
+            if gaze_features is not None:
+                cv2.putText(
+                    frame,
+                    f"Gaze X: {gaze_features['horizontal']}",
+                    (20, 220),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
+                    (255, 255, 255),
+                    2
+                )
+
+                cv2.putText(
+                    frame,
+                    f"Gaze Y: {gaze_features['vertical']}",
+                    (20, 250),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
+                    (255, 255, 255),
+                    2
+                )
+
+            if gaze_features is not None and gaze_features["gaze_x"] is not None:
+                cv2.putText(
+                    frame,
+                    f"Raw X: {gaze_features['gaze_x']:.2f}",
+                    (20, 280),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
+                    (255, 255, 255),
+                    2
+                )
+
+                cv2.putText(
+                    frame,
+                    f"Raw Y: {gaze_features['gaze_y']:.2f}",
+                    (20, 310),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
                     (255, 255, 255),
                     2
                 )
