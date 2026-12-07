@@ -1,9 +1,6 @@
 
-// ==============================
 // ARTOVISION - AUTHENTICATION
 // FRONTEND PROTOTYPE ONLY
-// ==============================
-
 const USERS_KEY = "artovisionUsers";
 const SESSION_KEY = "artovisionUser";
 
