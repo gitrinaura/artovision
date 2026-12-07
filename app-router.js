@@ -1,4 +1,3 @@
-
 const appPages = {
     "index.html": "frame-dashboard",
     "livesesh.html": "frame-live",
@@ -21,11 +20,15 @@ function showPage(page) {
 
     if (targetFrame) {
         targetFrame.classList.add("active");
+        if (targetFrame.title) {
+            document.title = `ARTOVISION — ${targetFrame.title}`;
+        }
     }
 }
 
 window.addEventListener("message", event => {
-    if (event.origin !== window.location.origin) return;
+    const isFileProtocol = window.location.origin === "null";
+    if (!isFileProtocol && event.origin !== window.location.origin) return;
 
     const senderIsAppFrame = Object.values(appPages).some(id => {
         const frame = document.getElementById(id);
@@ -37,4 +40,19 @@ window.addEventListener("message", event => {
     if (event.data?.type === "artovision:navigate") {
         showPage(event.data.page);
     }
+
+    if (event.data?.type === "artovision:auth") {
+        const target = event.data.href;
+        if (target === "login.html" || target === "signup.html") {
+            sessionStorage.setItem("artovisionReturnTo", "app.html");
+            window.location.href = target;
+        }
+    }
+
+    if (event.data?.type === "artovision:reload") {
+        window.location.reload();
+    }
 });
+
+// Set initial title to match active frame
+showPage("index.html");

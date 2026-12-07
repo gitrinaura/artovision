@@ -7,6 +7,12 @@
 const USERS_KEY = "artovisionUsers";
 const SESSION_KEY = "artovisionUser";
 
+function getReturnPage() {
+    const returnTo = sessionStorage.getItem("artovisionReturnTo");
+    sessionStorage.removeItem("artovisionReturnTo");
+    return returnTo === "app.html" ? "app.html" : "index.html";
+}
+
 // GET REGISTERED USERS
 function getUsers() {
     try {
@@ -149,7 +155,7 @@ if (signupForm) {
             );
 
             setTimeout(() => {
-                window.location.href = "index.html";
+                window.location.href = getReturnPage();
             }, 1000);
 
         } catch (error) {
@@ -226,7 +232,7 @@ if (loginForm) {
             );
 
             setTimeout(() => {
-                window.location.href = "index.html";
+                window.location.href = getReturnPage();
             }, 1000);
 
         } catch (error) {
@@ -240,11 +246,26 @@ if (loginForm) {
 }
 
 // ==============================
-// CONTINUE AS GUEST
+// CONTINUE AS GUEST & BACK LINK
 // ==============================
 
 document.querySelectorAll(".auth-guest").forEach(link => {
-    link.addEventListener("click", () => {
+    link.addEventListener("click", event => {
         localStorage.removeItem(SESSION_KEY);
+        const returnPage = getReturnPage();
+        if (returnPage !== "index.html") {
+            event.preventDefault();
+            window.location.href = returnPage;
+        }
+    });
+});
+
+document.querySelectorAll(".auth-back a").forEach(link => {
+    link.addEventListener("click", event => {
+        const returnPage = getReturnPage();
+        if (returnPage !== "index.html") {
+            event.preventDefault();
+            window.location.href = returnPage;
+        }
     });
 });

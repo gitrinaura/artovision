@@ -570,7 +570,13 @@ document.getElementById("signOutButton").addEventListener("click", () => {
         showToast("Signed out successfully!");
 
         setTimeout(() => {
-            window.location.href = "index.html";
+            if (window.parent !== window) {
+                const targetOrigin =
+                    window.location.origin === "null" ? "*" : window.location.origin;
+                window.parent.postMessage({ type: "artovision:reload" }, targetOrigin);
+            } else {
+                window.location.href = "index.html";
+            }
         }, 800);
 
     }

@@ -311,7 +311,11 @@ periodFilter.addEventListener("change", function () {
 document.getElementById("viewAllButton")
     .addEventListener("click", function () {
 
-        window.location.href = "history.html";
+        if (window.artovisionNavigate) {
+            window.artovisionNavigate("history.html");
+        } else {
+            window.location.href = "history.html";
+        }
 
     });
 

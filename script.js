@@ -167,7 +167,11 @@ try {
 // ==============================
 
 function beginSession() {
-    window.location.href = "livesesh.html";
+    if (window.artovisionNavigate) {
+        window.artovisionNavigate("livesesh.html");
+    } else {
+        window.location.href = "livesesh.html";
+    }
 }
 
 const startSessionButton = document.getElementById("startSession");
@@ -190,7 +194,11 @@ const exploreMusicButton = document.getElementById("exploreMusic");
 
 if (exploreMusicButton) {
     exploreMusicButton.addEventListener("click", () => {
-        window.location.href = "music.html";
+        if (window.artovisionNavigate) {
+            window.artovisionNavigate("music.html");
+        } else {
+            window.location.href = "music.html";
+        }
     });
 }
 
