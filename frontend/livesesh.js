@@ -55,6 +55,45 @@ let currentSessionTitle = "";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
+async function startModelProcess() {
+    const response = await fetch(
+        `${API_BASE_URL}/api/model/start`,
+        {
+            method: "POST"
+        }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            result.detail || "Failed to start eye tracking model."
+        );
+    }
+
+    return result;
+}
+
+
+async function stopModelProcess() {
+    const response = await fetch(
+        `${API_BASE_URL}/api/model/stop`,
+        {
+            method: "POST"
+        }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            result.detail || "Failed to stop eye tracking model."
+        );
+    }
+
+    return result;
+}
+
 let modelPollingInterval = null;
 
 let activeSessionId = null;
@@ -84,7 +123,7 @@ function showToast(message) {
 
 function startCameraStream() {
 
-    video.src = `${API_BASE_URL}/api/video-stream`;
+    video.src = `${API_BASE_URL}/api/video-stream?t=${Date.now()}`;
 
     cameraContainer.classList.add("camera-active");
 
@@ -101,6 +140,7 @@ function startCameraStream() {
 
 function stopCameraStream() {
 
+    video.src = "";
     video.removeAttribute("src");
 
     cameraContainer.classList.remove("camera-active");
@@ -131,7 +171,7 @@ cameraToggleBtn.addEventListener("click", () => {
         return;
     }
 
-    if (video.src) {
+    if (video.getAttribute("src")) {
         stopCameraStream();
     } else {
         startCameraStream();
@@ -250,6 +290,8 @@ async function startSession(title) {
     const sessionTitle = (title || "").trim() || "Focus Session";
     const confirmButton = document.getElementById("confirmStartSession");
 
+    let modelStarted = false;
+
     try {
 
         confirmButton.disabled = true;
@@ -258,10 +300,7 @@ async function startSession(title) {
         cancelSessionModalBtn.disabled = true;
         closeSessionModalBtn.disabled = true;
 
-        // 1. Connect to Python camera stream
-        startCameraStream();
-
-        // 2. Get current user
+        // 1. Get current user
         let currentUser = null;
 
         try {
@@ -276,47 +315,47 @@ async function startSession(title) {
             currentUser && currentUser.nickname
         );
 
-        // 3. Create session in backend
+        // 2. Create session in backend
         activeSessionId = null;
 
-        try {
-            const response = await fetch(
-                `${API_BASE_URL}/api/sessions/start`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        user_id: isLoggedIn ? currentUser.nickname : null,
-                        is_guest: !isLoggedIn,
-                        session_title: sessionTitle
-                    })
-                }
-            );
-
-            if (!response.ok) {
-                let errorMessage = "Failed to create session in backend.";
-                try {
-                    const errorData = await response.json();
-                    if (errorData && errorData.detail) {
-                        errorMessage = errorData.detail;
-                    }
-                } catch (parseError) {}
-                throw new Error(errorMessage);
+        const response = await fetch(
+            `${API_BASE_URL}/api/sessions/start`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    user_id: isLoggedIn ? currentUser.nickname : null,
+                    is_guest: !isLoggedIn,
+                    session_title: sessionTitle
+                })
             }
+        );
 
-            const result = await response.json();
-            activeSessionId = result.session_id;
-        } catch (backendError) {
-            console.warn("Backend unavailable, starting local session:", backendError);
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(
+                errorData.detail || "Failed to create session."
+            );
         }
 
+        const result = await response.json();
+        activeSessionId = result.session_id;
+
+        // 3. Start Python eye tracking model
+        await startModelProcess();
+        modelStarted = true;
+
+        // 4. Connect to Python camera stream
+        startCameraStream();
+
+        // 5. Start local session
         currentSessionTitle = sessionTitle;
 
-        // 4. Start local session
         sessionStarted = true;
         sessionPaused = false;
+
         startModelPolling();
 
         elapsedSeconds = 0;
@@ -347,10 +386,10 @@ async function startSession(title) {
             "Monitoring preview";
 
         document.getElementById("focusDescription").textContent =
-            "Camera is active. Eye tracking analysis is not connected yet.";
+            "Camera is active. Eye tracking analysis is running.";
 
         document.getElementById("musicStatus").innerHTML =
-            '<span class="pulse-dot"></span> Music integration pending';
+            '<span class="pulse-dot"></span> Monitoring active';
 
         isStartingSession = false;
         closeSessionTitleModal();
@@ -361,13 +400,40 @@ async function startSession(title) {
 
         console.error("Start session error:", error);
 
+        // Clean up model if something failed after it started
+        if (modelStarted) {
+            try {
+                await stopModelProcess();
+            } catch (stopError) {
+                console.error("Model cleanup error:", stopError);
+            }
+        }
+
+        stopCameraStream();
+
+        // End saved session if model startup failed
+        if (activeSessionId !== null) {
+            try {
+                await fetch(
+                    `${API_BASE_URL}/api/sessions/${activeSessionId}/end`,
+                    { method: "POST" }
+                );
+            } catch (cleanupError) {
+                console.error("Session cleanup error:", cleanupError);
+            }
+        }
+
+        activeSessionId = null;
+
         showToast(error.message || "Unable to start session.");
 
     } finally {
 
         isStartingSession = false;
+
         confirmButton.disabled = false;
         confirmButton.textContent = "▶ Start Session";
+
         sessionTitleInput.disabled = false;
         cancelSessionModalBtn.disabled = false;
         closeSessionModalBtn.disabled = false;
@@ -434,7 +500,7 @@ function togglePause() {
         }
 
         document.getElementById("musicStatus").innerHTML =
-            '<span class="pulse-dot"></span> Music integration pending';
+            '<span class="pulse-dot"></span> Monitoring active';
 
         showToast("Welcome back! Session resumed.");
 
@@ -454,8 +520,21 @@ async function endSession() {
     endBtn.disabled = true;
 
     let backendEndFailed = false;
+    let modelStopFailed = false;
 
-    // End saved session in backend
+    // 1. Stop Python eye tracking model
+    try {
+
+        await stopModelProcess();
+
+    } catch (error) {
+
+        console.error("Stop model error:", error);
+        modelStopFailed = true;
+
+    }
+
+    // 2. End saved session in backend
     if (activeSessionId !== null) {
 
         try {
@@ -480,8 +559,10 @@ async function endSession() {
 
     }
 
+    // 3. Stop local monitoring
     stopTimer();
     stopModelPolling();
+    stopCameraStream();
 
     sessionStarted = false;
     sessionPaused = false;
@@ -494,8 +575,7 @@ async function endSession() {
 
     pauseBtn.textContent = "Ⅱ Pause";
 
-    stopCameraStream();
-
+    // 4. Reset focus status
     document.getElementById("focusPercentage").textContent = "--";
 
     document.getElementById("focusBadge").textContent = "Completed";
@@ -506,15 +586,24 @@ async function endSession() {
     document.getElementById("focusDescription").textContent =
         "Your session has ended. Take a moment to rest.";
 
+    // 5. Reset eye tracking metrics
+    document.getElementById("blinkCount").textContent = "--";
+    document.getElementById("perclosValue").textContent = "--";
+    document.getElementById("eyeClosure").textContent = "--";
+    document.getElementById("gazeDirection").textContent = "--";
+
+    // 6. Reset music status
     document.getElementById("musicStatus").innerHTML =
         '<span class="pulse-dot"></span> Waiting for session';
 
+    // 7. Reset session information
     elapsedSeconds = 0;
     currentSessionTitle = "";
     activeSessionId = null;
 
     if (sessionTitleDisplay) {
-        sessionTitleDisplay.textContent = "Your focus journey starts here";
+        sessionTitleDisplay.textContent =
+            "Your focus journey starts here";
     }
 
     if (sessionSubtitleDisplay) {
@@ -524,7 +613,10 @@ async function endSession() {
 
     updateTimer();
 
-    if (backendEndFailed) {
+    // 8. Show result
+    if (modelStopFailed) {
+        showToast("Session ended, but model could not be stopped.");
+    } else if (backendEndFailed) {
         showToast("Session ended locally, but backend update failed.");
     } else {
         showToast("Session ended. Great work!");
@@ -792,5 +884,16 @@ window.addEventListener("beforeunload", () => {
     stopTimer();
     stopModelPolling();
     stopCameraStream();
+
+    if (sessionStarted) {
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon(`${API_BASE_URL}/api/model/stop`);
+            if (activeSessionId !== null) {
+                navigator.sendBeacon(
+                    `${API_BASE_URL}/api/sessions/${activeSessionId}/end`
+                );
+            }
+        }
+    }
 
 });

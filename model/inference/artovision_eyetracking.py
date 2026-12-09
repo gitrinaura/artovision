@@ -19,6 +19,7 @@ Press Q or ESC to quit.
 
 
 from pathlib import Path
+import signal
 import time
 import requests
 
@@ -129,7 +130,16 @@ def create_landmarker():
     return mp.tasks.vision.FaceLandmarker.create_from_options(options)
 
 
+def handle_stop_signal(signum, frame):
+    raise KeyboardInterrupt
+
+
 def main():
+    signal.signal(signal.SIGINT, handle_stop_signal)
+    signal.signal(signal.SIGTERM, handle_stop_signal)
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, handle_stop_signal)
+
     landmarker = create_landmarker()
     processor = LandmarkProcessor(alpha=0.35)
     eye_extractor = EyeFeatureExtractor(
@@ -299,6 +309,9 @@ def main():
                         pass
 
                 last_frame_send_time = current_time
+
+    except KeyboardInterrupt:
+        print("Stopping eye tracking model...")
 
     finally:
         camera.release()

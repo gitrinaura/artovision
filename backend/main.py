@@ -3,19 +3,71 @@ from pathlib import Path
 import sqlite3
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 import asyncio
-from fastapi import Request
 from fastapi.responses import StreamingResponse
 
+import subprocess
+import sys
+import signal
+import time
+
 DB_PATH = Path(__file__).resolve().parent / "artovision.db"
+
+# MODEL CONFIGURATION
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+MODEL_SCRIPT = (
+    PROJECT_ROOT
+    / "model"
+    / "inference"
+    / "artovision_eyetracking.py"
+)
+
+
+def get_model_python():
+    if sys.platform == "win32":
+        venv_python = PROJECT_ROOT / "model" / "venv" / "Scripts" / "python.exe"
+    else:
+        venv_python = PROJECT_ROOT / "model" / "venv" / "bin" / "python"
+
+    return str(venv_python) if venv_python.exists() else sys.executable
+
+model_process = None
+
 # Menyimpan hasil deteksi model terbaru
 latest_model_output = None
+
 # Menyimpan frame webcam terbaru
 latest_video_frame = None
+
+def stop_model_process():
+    global model_process
+
+    if model_process is None:
+        return
+
+    if model_process.poll() is not None:
+        model_process = None
+        return
+
+    try:
+        if sys.platform == "win32":
+            model_process.send_signal(signal.CTRL_BREAK_EVENT)
+        else:
+            model_process.terminate()
+
+        model_process.wait(timeout=5)
+
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        model_process.kill()
+        model_process.wait()
+
+    finally:
+        model_process = None
 
 def db():
     conn = sqlite3.connect(DB_PATH)
@@ -71,7 +123,11 @@ def init_db():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    yield
+
+    try:
+        yield
+    finally:
+        stop_model_process()
 
 app = FastAPI(title="ARTOVISION Backend API", version="0.1.0", lifespan=lifespan)
 
@@ -250,6 +306,88 @@ def get_latest_model_output():
     return {
         "success": True,
         "data": latest_model_output
+    }
+
+# ==============================
+# MODEL PROCESS CONTROL
+# ==============================
+
+@app.post("/api/model/start")
+def start_model():
+
+    global model_process
+    global latest_model_output
+    global latest_video_frame
+
+    # Prevent duplicate model processes
+    if model_process is not None and model_process.poll() is None:
+        return {
+            "success": True,
+            "message": "Model is already running"
+        }
+
+    # Check model file
+    if not MODEL_SCRIPT.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Model script not found: {MODEL_SCRIPT}"
+        )
+
+    try:
+        latest_model_output = None
+        latest_video_frame = None
+
+        process_options = {}
+
+        if sys.platform == "win32":
+            process_options["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+        else:
+            process_options["start_new_session"] = True
+
+        model_process = subprocess.Popen(
+            [get_model_python(), str(MODEL_SCRIPT)],
+            cwd=str(PROJECT_ROOT),
+            **process_options
+        )
+
+        # Wait briefly to catch immediate startup failures
+        time.sleep(0.4)
+        if model_process.poll() is not None:
+            exit_code = model_process.returncode
+            model_process = None
+            raise RuntimeError(
+                f"Model process exited immediately with code {exit_code}."
+            )
+
+        return {
+            "success": True,
+            "message": "Model started successfully",
+            "pid": model_process.pid
+        }
+
+    except Exception as e:
+        model_process = None
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to start model: {str(e)}"
+        )
+
+
+@app.post("/api/model/stop")
+def stop_model():
+
+    global latest_model_output
+    global latest_video_frame
+
+    stop_model_process()
+
+    latest_model_output = None
+    latest_video_frame = None
+
+    return {
+        "success": True,
+        "message": "Model stopped successfully"
     }
 
 
