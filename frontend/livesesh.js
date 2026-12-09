@@ -40,6 +40,7 @@ let sessionInterval = null;
 let elapsedSeconds = 0;
 let sessionStarted = false;
 let sessionPaused = false;
+let isStartingSession = false;
 let currentSessionTitle = "";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
@@ -259,6 +260,8 @@ function openSessionTitleModal() {
 
 function closeSessionTitleModal() {
 
+    if (isStartingSession) return;
+
     sessionTitleModal.hidden = true;
 
 }
@@ -269,16 +272,21 @@ function closeSessionTitleModal() {
 
 async function startSession(title) {
 
-    if (sessionStarted) return;
+    if (sessionStarted || isStartingSession) return;
 
-    currentSessionTitle = title.trim() || "Focus Session";
+    isStartingSession = true;
 
+    const sessionTitle = (title || "").trim() || "Focus Session";
+    const activatedCameraHere = !cameraStream;
     const confirmButton = document.getElementById("confirmStartSession");
 
     try {
 
         confirmButton.disabled = true;
         confirmButton.textContent = "Starting...";
+        sessionTitleInput.disabled = true;
+        cancelSessionModalBtn.disabled = true;
+        closeSessionModalBtn.disabled = true;
 
         // 1. Activate camera
         if (!cameraStream) {
@@ -315,18 +323,26 @@ async function startSession(title) {
                 body: JSON.stringify({
                     user_id: isLoggedIn ? currentUser.nickname : null,
                     is_guest: !isLoggedIn,
-                    session_title: currentSessionTitle
+                    session_title: sessionTitle
                 })
             }
         );
 
         if (!response.ok) {
-            throw new Error("Failed to create session in backend.");
+            let errorMessage = "Failed to create session in backend.";
+            try {
+                const errorData = await response.json();
+                if (errorData && errorData.detail) {
+                    errorMessage = errorData.detail;
+                }
+            } catch (parseError) {}
+            throw new Error(errorMessage);
         }
 
         const result = await response.json();
 
         activeSessionId = result.session_id;
+        currentSessionTitle = sessionTitle;
 
         // 4. Start local session
         sessionStarted = true;
@@ -365,6 +381,7 @@ async function startSession(title) {
         document.getElementById("musicStatus").innerHTML =
             '<span class="pulse-dot"></span> Music integration pending';
 
+        isStartingSession = false;
         closeSessionTitleModal();
 
         showToast(`Session "${currentSessionTitle}" started!`);
@@ -375,14 +392,18 @@ async function startSession(title) {
 
         showToast(error.message || "Unable to start session.");
 
-        if (cameraStream && !sessionStarted) {
+        if (activatedCameraHere && cameraStream && !sessionStarted) {
             disableCamera();
         }
 
     } finally {
 
+        isStartingSession = false;
         confirmButton.disabled = false;
         confirmButton.textContent = "▶ Start Session";
+        sessionTitleInput.disabled = false;
+        cancelSessionModalBtn.disabled = false;
+        closeSessionModalBtn.disabled = false;
 
     }
 
@@ -411,6 +432,11 @@ function togglePause() {
         document.getElementById("focusTitle").textContent =
             "Session paused";
 
+        if (sessionSubtitleDisplay) {
+            sessionSubtitleDisplay.textContent =
+                "Session paused. Resume whenever you're ready.";
+        }
+
         document.getElementById("musicStatus").innerHTML =
             '<span class="pulse-dot"></span> Session paused';
 
@@ -436,6 +462,11 @@ function togglePause() {
         document.getElementById("focusTitle").textContent =
             "Monitoring preview";
 
+        if (sessionSubtitleDisplay) {
+            sessionSubtitleDisplay.textContent =
+                "Session in progress. Stay present and keep your pace.";
+        }
+
         document.getElementById("musicStatus").innerHTML =
             '<span class="pulse-dot"></span> Music integration pending';
 
@@ -452,6 +483,11 @@ function togglePause() {
 async function endSession() {
 
     if (!sessionStarted) return;
+
+    pauseBtn.disabled = true;
+    endBtn.disabled = true;
+
+    let backendEndFailed = false;
 
     // End saved session in backend
     if (activeSessionId !== null) {
@@ -472,13 +508,11 @@ async function endSession() {
         } catch (error) {
 
             console.error("End session error:", error);
-            showToast("Session ended locally, but backend update failed.");
+            backendEndFailed = true;
 
         }
 
     }
-
-    if (!sessionStarted) return;
 
     stopTimer();
 
@@ -523,7 +557,11 @@ async function endSession() {
 
     updateTimer();
 
-    showToast("Session ended. Great work!");
+    if (backendEndFailed) {
+        showToast("Session ended locally, but backend update failed.");
+    } else {
+        showToast("Session ended. Great work!");
+    }
 
 }
 

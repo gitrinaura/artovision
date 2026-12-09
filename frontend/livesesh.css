@@ -842,8 +842,17 @@
     font-weight: 700;
 }
 
+.session-modal-actions button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .session-modal-actions .secondary-button {
     text-align: center;
+}
+
+.toast {
+    z-index: 1200;
 }
 
 body.settings-dark-preview .session-modal-actions .secondary-button {

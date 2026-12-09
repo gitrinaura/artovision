@@ -20,6 +20,7 @@ function showPage(page) {
 
     if (targetFrame) {
         targetFrame.classList.add("active");
+        sessionStorage.setItem("artovisionActivePage", page);
         if (targetFrame.title) {
             document.title = `ARTOVISION — ${targetFrame.title}`;
         }
@@ -45,14 +46,17 @@ window.addEventListener("message", event => {
         const target = event.data.href;
         if (target === "login.html" || target === "signup.html") {
             sessionStorage.setItem("artovisionReturnTo", "app.html");
+            sessionStorage.removeItem("artovisionActivePage");
             window.location.href = target;
         }
     }
 
     if (event.data?.type === "artovision:reload") {
+        sessionStorage.removeItem("artovisionActivePage");
         window.location.reload();
     }
 });
 
-// Set initial title to match active frame
-showPage("index.html");
+// Restore last active page or default to Dashboard
+const initialPage = sessionStorage.getItem("artovisionActivePage");
+showPage(appPages[initialPage] ? initialPage : "index.html");
