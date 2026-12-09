@@ -42,6 +42,10 @@ let sessionStarted = false;
 let sessionPaused = false;
 let currentSessionTitle = "";
 
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+let activeSessionId = null;
+
 // ==============================
 // NOTIFICATION
 // ==============================
@@ -242,11 +246,6 @@ function updateSessionStatus(status) {
 
 function openSessionTitleModal() {
 
-    if (!cameraStream) {
-        showToast("Please enable your camera first.");
-        return;
-    }
-
     if (sessionStarted) return;
 
     sessionTitleInput.value = "";
@@ -268,51 +267,124 @@ function closeSessionTitleModal() {
 // START SESSION
 // ==============================
 
-function startSession(title) {
-
-    if (!cameraStream) {
-        showToast("Please enable your camera first.");
-        return;
-    }
+async function startSession(title) {
 
     if (sessionStarted) return;
 
-    currentSessionTitle = title || "Focus Session";
+    currentSessionTitle = title.trim() || "Focus Session";
 
-    sessionStarted = true;
-    sessionPaused = false;
+    const confirmButton = document.getElementById("confirmStartSession");
 
-    startTimer();
+    try {
 
-    updateSessionStatus("active");
+        confirmButton.disabled = true;
+        confirmButton.textContent = "Starting...";
 
-    startBtn.disabled = true;
-    pauseBtn.disabled = false;
-    endBtn.disabled = false;
+        // 1. Activate camera
+        if (!cameraStream) {
+            await enableCamera();
+        }
 
-    pauseBtn.textContent = "Ⅱ Pause";
+        if (!cameraStream) {
+            throw new Error("Camera could not be activated.");
+        }
 
-    if (sessionTitleDisplay) {
-        sessionTitleDisplay.textContent = currentSessionTitle;
+        // 2. Get current user
+        let currentUser = null;
+
+        try {
+            currentUser = JSON.parse(
+                localStorage.getItem("artovisionUser")
+            );
+        } catch (error) {
+            currentUser = null;
+        }
+
+        const isLoggedIn = Boolean(
+            currentUser && currentUser.nickname
+        );
+
+        // 3. Create session in backend
+        const response = await fetch(
+            `${API_BASE_URL}/api/sessions/start`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    user_id: isLoggedIn ? currentUser.nickname : null,
+                    is_guest: !isLoggedIn,
+                    session_title: currentSessionTitle
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to create session in backend.");
+        }
+
+        const result = await response.json();
+
+        activeSessionId = result.session_id;
+
+        // 4. Start local session
+        sessionStarted = true;
+        sessionPaused = false;
+
+        elapsedSeconds = 0;
+        updateTimer();
+
+        startTimer();
+
+        updateSessionStatus("active");
+
+        startBtn.disabled = true;
+        pauseBtn.disabled = false;
+        endBtn.disabled = false;
+
+        pauseBtn.textContent = "Ⅱ Pause";
+
+        if (sessionTitleDisplay) {
+            sessionTitleDisplay.textContent = currentSessionTitle;
+        }
+
+        if (sessionSubtitleDisplay) {
+            sessionSubtitleDisplay.textContent =
+                "Session in progress. Stay present and keep your pace.";
+        }
+
+        document.getElementById("focusBadge").textContent = "Active";
+
+        document.getElementById("focusTitle").textContent =
+            "Monitoring preview";
+
+        document.getElementById("focusDescription").textContent =
+            "Camera is active. Eye tracking analysis is not connected yet.";
+
+        document.getElementById("musicStatus").innerHTML =
+            '<span class="pulse-dot"></span> Music integration pending';
+
+        closeSessionTitleModal();
+
+        showToast(`Session "${currentSessionTitle}" started!`);
+
+    } catch (error) {
+
+        console.error("Start session error:", error);
+
+        showToast(error.message || "Unable to start session.");
+
+        if (cameraStream && !sessionStarted) {
+            disableCamera();
+        }
+
+    } finally {
+
+        confirmButton.disabled = false;
+        confirmButton.textContent = "▶ Start Session";
+
     }
-
-    if (sessionSubtitleDisplay) {
-        sessionSubtitleDisplay.textContent =
-            "Session in progress. Stay present and keep your pace.";
-    }
-
-    document.getElementById("focusBadge").textContent = "Active";
-
-    document.getElementById("focusTitle").textContent =
-        "Monitoring preview";
-
-    document.getElementById("focusDescription").textContent =
-        "Camera is active. Eye tracking analysis is not connected yet.";
-
-    document.getElementById("musicStatus").innerHTML =
-        '<span class="pulse-dot"></span> Music integration pending';
-
-    showToast(`Session "${currentSessionTitle}" started!`);
 
 }
 
@@ -377,7 +449,34 @@ function togglePause() {
 // END SESSION
 // ==============================
 
-function endSession() {
+async function endSession() {
+
+    if (!sessionStarted) return;
+
+    // End saved session in backend
+    if (activeSessionId !== null) {
+
+        try {
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/sessions/${activeSessionId}/end`,
+                {
+                    method: "POST"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to end session in backend.");
+            }
+
+        } catch (error) {
+
+            console.error("End session error:", error);
+            showToast("Session ended locally, but backend update failed.");
+
+        }
+
+    }
 
     if (!sessionStarted) return;
 
@@ -411,6 +510,7 @@ function endSession() {
 
     elapsedSeconds = 0;
     currentSessionTitle = "";
+    activeSessionId = null;
 
     if (sessionTitleDisplay) {
         sessionTitleDisplay.textContent = "Your focus journey starts here";
@@ -433,14 +533,14 @@ function endSession() {
 
 startBtn.addEventListener("click", openSessionTitleModal);
 
-sessionTitleForm.addEventListener("submit", event => {
+sessionTitleForm.addEventListener("submit", async event => {
 
     event.preventDefault();
+    event.stopPropagation();
 
     const title = sessionTitleInput.value.trim();
 
-    closeSessionTitleModal();
-    startSession(title);
+    await startSession(title);
 
 });
 
