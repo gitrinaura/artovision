@@ -7,9 +7,15 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+import asyncio
+from fastapi import Request
+from fastapi.responses import StreamingResponse
+
 DB_PATH = Path(__file__).resolve().parent / "artovision.db"
 # Menyimpan hasil deteksi model terbaru
 latest_model_output = None
+# Menyimpan frame webcam terbaru
+latest_video_frame = None
 
 def db():
     conn = sqlite3.connect(DB_PATH)
@@ -256,3 +262,38 @@ def get_sessions(user_id: str = Query(...)):
             WHERE s.user_id = ? GROUP BY s.id ORDER BY s.started_at DESC""",
             (user_id,)).fetchall()
     return {"items": [dict(row) for row in rows], "total": len(rows)}
+
+
+@app.post("/api/video-frame")
+async def receive_video_frame(request: Request):
+    global latest_video_frame
+
+    latest_video_frame = await request.body()
+
+    return {"success": True}
+
+
+@app.get("/api/video-stream")
+async def video_stream():
+
+    async def generate_frames():
+        last_frame = None
+
+        while True:
+            if latest_video_frame is not None:
+                if latest_video_frame != last_frame:
+                    last_frame = latest_video_frame
+
+                    yield (
+                        b"--frame\r\n"
+                        b"Content-Type: image/jpeg\r\n\r\n"
+                        + last_frame
+                        + b"\r\n"
+                    )
+
+            await asyncio.sleep(0.03)
+
+    return StreamingResponse(
+        generate_frames(),
+        media_type="multipart/x-mixed-replace; boundary=frame"
+    )

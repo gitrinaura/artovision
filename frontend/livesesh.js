@@ -6,6 +6,7 @@
 const video = document.getElementById("cameraVideo");
 const cameraContainer = document.getElementById("cameraContainer");
 
+
 const enableCameraBtn = document.getElementById("enableCamera");
 const cameraToggleBtn = document.getElementById("cameraToggle");
 

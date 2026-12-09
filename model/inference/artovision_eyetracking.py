@@ -40,6 +40,7 @@ MAX_FACES = 1
 # This script is in model/inference; the model is in model/weights.
 MODEL_PATH = Path(__file__).resolve().parents[1] / "weights" / "face_landmarker.task"
 API_URL = "http://127.0.0.1:8000/api/model-output"
+VIDEO_FRAME_URL = "http://127.0.0.1:8000/api/video-frame"
 
 # MediaPipe Face Landmarker eye and iris landmark indices.
 RIGHT_EYE = [33, 160, 158, 133, 153, 144, 33]
@@ -156,14 +157,17 @@ def main():
             "or close other applications using the camera."
         )
 
-    print("ARTOVISION MediaPipe Face Landmarker is running.")
-    print("Press Q or ESC to quit.")
+    print("ARTOVISION Eye Tracking is running.")
+    print("Live camera stream is available through FastAPI.")
+    print("Press CTRL+C in the terminal to stop.")
 
     previous_time = time.perf_counter()
     fps = 0.0
     last_timestamp_ms = -1
     last_output_time = 0
     last_send_time = 0
+    last_frame_send_time = 0
+    FRAME_SEND_INTERVAL = 1 / 15  # Target 15 FPS
 
     try:
         while True:
@@ -271,151 +275,34 @@ def main():
             previous_time = now
 
             # Information panel.
-            cv2.rectangle(frame, (12, 12), (460, 465), (35, 30, 45), -1)
-            cv2.rectangle(frame, (12, 12), (460, 465), (150, 110, 230), 2)
+            # Send processed webcam frame to FastAPI
+            current_time = time.time()
 
-            cv2.putText(frame, "ARTOVISION - MEDIAPIPE LANDMARKER",
-                        (25, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
-                        (220, 195, 255), 2, cv2.LINE_AA)
+            if current_time - last_frame_send_time >= FRAME_SEND_INTERVAL:
 
-            face_label = "Detected" if face_detected else "Not detected"
-            face_color = (80, 240, 120) if face_detected else (80, 100, 255)
-
-            cv2.putText(frame, f"Face: {face_label}", (25, 68),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.58,
-                        face_color, 2, cv2.LINE_AA)
-            cv2.putText(frame, f"Landmarks: {landmark_count}   FPS: {fps:.1f}",
-                        (25, 98), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
-                        (255, 255, 255), 2, cv2.LINE_AA)
-
-            if eye_features is not None:
-                cv2.putText(
+                success, buffer = cv2.imencode(
+                    ".jpg",
                     frame,
-                    f"EAR: {eye_features['average_ear']:.3f}",
-                    (25, 130),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.7,
-                    (255, 255, 255),
-                    2
+                    [cv2.IMWRITE_JPEG_QUALITY, 80]
                 )
 
-                cv2.putText(
-                    frame,
-                    f"Blinks: {eye_features['blink_count']}",
-                    (25, 160),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.7,
-                    (255, 255, 255),
-                    2
-                )
+                if success:
+                    try:
+                        requests.post(
+                            VIDEO_FRAME_URL,
+                            data=buffer.tobytes(),
+                            headers={"Content-Type": "image/jpeg"},
+                            timeout=0.5
+                        )
 
-                cv2.putText(
-                    frame,
-                    f"Eye: {'Closed' if eye_features['eye_closed'] else 'Open'}",
-                    (25, 190),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.7,
-                    (255, 255, 255),
-                    2
-                )
+                    except requests.RequestException:
+                        pass
 
-                cv2.putText(
-                    frame,
-                    f"Closed Duration: {eye_features['closed_duration']:.2f}s",
-                    (25, 220),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55,
-                    (255, 255, 255),
-                    2
-                )
-
-                cv2.putText(
-                    frame,
-                    f"Long Closure: {'Yes' if eye_features['long_closure'] else 'No'}",
-                    (25, 250),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55,
-                    (255, 255, 255),
-                    2
-                )
-
-                cv2.putText(
-                    frame,
-                    f"PERCLOS: {eye_features['perclos'] * 100:.1f}%",
-                    (25, 280),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55,
-                    (255, 255, 255),
-                    2
-                )
-
-            if gaze_features is not None:
-                cv2.putText(
-                    frame,
-                    f"Gaze X: {gaze_features['horizontal']}",
-                    (25, 310),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (255, 255, 255),
-                    2
-                )
-
-                cv2.putText(
-                    frame,
-                    f"Gaze Y: {gaze_features['vertical']}",
-                    (25, 340),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (255, 255, 255),
-                    2
-                )
-
-            if gaze_features is not None and gaze_features["gaze_x"] is not None:
-                cv2.putText(
-                    frame,
-                    f"Raw X: {gaze_features['gaze_x']:.2f}",
-                    (25, 370),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (255, 255, 255),
-                    2
-                )
-
-                cv2.putText(
-                    frame,
-                    f"Raw Y: {gaze_features['gaze_y']:.2f}",
-                    (25, 400),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (255, 255, 255),
-                    2
-                )
-
-            if face_detected:
-                cv2.putText(
-                    frame,
-                    f"Attention: {attention_status}",
-                    (25, 435),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (255, 255, 255),
-                    2
-                )
-
-            cv2.putText(frame, "Q / ESC: quit", (18, h - 20),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.55,
-                        (230, 230, 230), 1, cv2.LINE_AA)
-
-            cv2.imshow("ARTOVISION - MediaPipe Face Landmarker", frame)
-
-            key = cv2.waitKey(1) & 0xFF
-            if key == ord("q") or key == 27:
-                break
+                last_frame_send_time = current_time
 
     finally:
         camera.release()
         landmarker.close()
-        cv2.destroyAllWindows()
         print("Webcam and MediaPipe Face Landmarker closed.")
 
 
