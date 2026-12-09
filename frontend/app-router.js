@@ -7,10 +7,32 @@ const appPages = {
     "settings.html": "frame-settings"
 };
 
+const protectedPages = new Set([
+    "history.html",
+    "analytics.html",
+    "settings.html"
+]);
+
+function isUserLoggedIn() {
+    try {
+        const user = JSON.parse(localStorage.getItem("artovisionUser"));
+        return Boolean(user && user.nickname && user.user_id);
+    } catch (error) {
+        return false;
+    }
+}
+
 function showPage(page) {
     const frameId = appPages[page];
 
     if (!frameId) return;
+
+    if (protectedPages.has(page) && !isUserLoggedIn()) {
+        sessionStorage.setItem("artovisionReturnTo", "app.html");
+        sessionStorage.removeItem("artovisionActivePage");
+        window.location.href = "login.html";
+        return;
+    }
 
     document.querySelectorAll(".app-frame").forEach(frame => {
         frame.classList.remove("active");

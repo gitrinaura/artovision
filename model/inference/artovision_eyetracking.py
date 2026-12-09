@@ -163,11 +163,6 @@ def main():
     fps = 0.0
     last_timestamp_ms = -1
     last_output_time = 0
-    previous_time = time.perf_counter()
-    fps = 0.0
-    last_timestamp_ms = -1
-
-    last_output_time = 0
     last_send_time = 0
 
     try:
@@ -242,8 +237,6 @@ def main():
                     attention_status="Uncertain"
                 )
 
-            # Print model output once per second
-            
             # Send model output to FastAPI once per second
             current_time = time.time()
 
@@ -265,7 +258,7 @@ def main():
 
                 last_send_time = current_time
 
-
+            # Print model output once per second
             if current_time - last_output_time >= 1.0:
                 print(json.dumps(model_output, indent=4))
                 last_output_time = current_time
@@ -408,7 +401,7 @@ def main():
                     (255, 255, 255),
                     2
                 )
-            
+
             cv2.putText(frame, "Q / ESC: quit", (18, h - 20),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.55,
                         (230, 230, 230), 1, cv2.LINE_AA)
@@ -418,7 +411,6 @@ def main():
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q") or key == 27:
                 break
-
 
     finally:
         camera.release()

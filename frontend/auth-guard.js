@@ -18,7 +18,7 @@ function checkUserAccess() {
         currentUser && currentUser.nickname && currentUser.user_id
     );
 
-    if (!isLoggedIn) {
+    if (!isLoggedIn && window.parent === window) {
         window.location.replace("login.html");
     }
 }

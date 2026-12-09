@@ -8,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 DB_PATH = Path(__file__).resolve().parent / "artovision.db"
+# Menyimpan hasil deteksi model terbaru
+latest_model_output = None
 
 def db():
     conn = sqlite3.connect(DB_PATH)
@@ -27,7 +29,7 @@ def init_db():
             started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             ended_at TEXT, is_guest INTEGER NOT NULL DEFAULT 0
         )""")
-                # Check and update existing sessions table
+        # Check and update existing sessions table
         columns = [
             row["name"]
             for row in conn.execute(
@@ -219,18 +221,36 @@ def receive_detection(payload: DetectionInput):
 
 @app.post("/api/model-output")
 def receive_model_output(payload: ModelOutputInput):
+    global latest_model_output
+
+    latest_model_output = payload.model_dump()
 
     return {
         "success": True,
         "message": "Model output received successfully.",
-        "data": payload.model_dump()
+        "data": latest_model_output
+    }
+
+@app.get("/api/model-output/latest")
+def get_latest_model_output():
+
+    if latest_model_output is None:
+        return {
+            "success": False,
+            "message": "No model output received yet.",
+            "data": None
+        }
+
+    return {
+        "success": True,
+        "data": latest_model_output
     }
 
 
 @app.get("/api/sessions")
 def get_sessions(user_id: str = Query(...)):
     with db() as conn:
-        rows = conn.execute("""SELECT s.id, s.user_id, s.started_at, s.ended_at,
+        rows = conn.execute("""SELECT s.id, s.user_id, s.session_title, s.started_at, s.ended_at,
             COUNT(d.id) AS detection_count
             FROM sessions s LEFT JOIN detection_events d ON d.session_id = s.id
             WHERE s.user_id = ? GROUP BY s.id ORDER BY s.started_at DESC""",

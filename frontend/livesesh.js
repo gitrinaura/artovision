@@ -30,6 +30,16 @@ const cancelSessionModalBtn = document.getElementById("cancelSessionModal");
 
 const toast = document.getElementById("toast");
 
+const focusPercentage = document.getElementById("focusPercentage");
+const focusBadge = document.getElementById("focusBadge");
+const focusTitle = document.getElementById("focusTitle");
+const focusDescription = document.getElementById("focusDescription");
+
+const blinkCountDisplay = document.getElementById("blinkCount");
+const perclosDisplay = document.getElementById("perclosValue");
+const eyeClosureDisplay = document.getElementById("eyeClosure");
+const gazeDirectionDisplay = document.getElementById("gazeDirection");
+
 // ==============================
 // VARIABLES
 // ==============================
@@ -44,6 +54,8 @@ let isStartingSession = false;
 let currentSessionTitle = "";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
+
+let modelPollingInterval = null;
 
 let activeSessionId = null;
 
@@ -247,7 +259,7 @@ function updateSessionStatus(status) {
 
 function openSessionTitleModal() {
 
-    if (sessionStarted) return;
+    if (sessionStarted || isStartingSession) return;
 
     sessionTitleInput.value = "";
     sessionTitleModal.hidden = false;
@@ -313,40 +325,47 @@ async function startSession(title) {
         );
 
         // 3. Create session in backend
-        const response = await fetch(
-            `${API_BASE_URL}/api/sessions/start`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    user_id: isLoggedIn ? currentUser.nickname : null,
-                    is_guest: !isLoggedIn,
-                    session_title: sessionTitle
-                })
-            }
-        );
+        activeSessionId = null;
 
-        if (!response.ok) {
-            let errorMessage = "Failed to create session in backend.";
-            try {
-                const errorData = await response.json();
-                if (errorData && errorData.detail) {
-                    errorMessage = errorData.detail;
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/sessions/start`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        user_id: isLoggedIn ? currentUser.nickname : null,
+                        is_guest: !isLoggedIn,
+                        session_title: sessionTitle
+                    })
                 }
-            } catch (parseError) {}
-            throw new Error(errorMessage);
+            );
+
+            if (!response.ok) {
+                let errorMessage = "Failed to create session in backend.";
+                try {
+                    const errorData = await response.json();
+                    if (errorData && errorData.detail) {
+                        errorMessage = errorData.detail;
+                    }
+                } catch (parseError) {}
+                throw new Error(errorMessage);
+            }
+
+            const result = await response.json();
+            activeSessionId = result.session_id;
+        } catch (backendError) {
+            console.warn("Backend unavailable, starting local session:", backendError);
         }
 
-        const result = await response.json();
-
-        activeSessionId = result.session_id;
         currentSessionTitle = sessionTitle;
 
         // 4. Start local session
         sessionStarted = true;
         sessionPaused = false;
+        startModelPolling();
 
         elapsedSeconds = 0;
         updateTimer();
@@ -422,6 +441,7 @@ function togglePause() {
         sessionPaused = true;
 
         stopTimer();
+        stopModelPolling();
 
         updateSessionStatus("paused");
 
@@ -452,6 +472,7 @@ function togglePause() {
         sessionPaused = false;
 
         startTimer();
+        startModelPolling();
 
         updateSessionStatus("active");
 
@@ -515,6 +536,7 @@ async function endSession() {
     }
 
     stopTimer();
+    stopModelPolling();
 
     sessionStarted = false;
     sessionPaused = false;
@@ -563,6 +585,109 @@ async function endSession() {
         showToast("Session ended. Great work!");
     }
 
+}
+
+async function fetchLatestModelOutput() {
+
+    if (!sessionStarted || sessionPaused) return;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/model-output/latest`);
+        if (!response.ok) return;
+
+        const result = await response.json();
+        if (result && result.success && result.data) {
+            updateEyeTrackingUI(result.data);
+        }
+    } catch (error) {
+        // Ignore transient backend/polling errors while session runs
+    }
+}
+
+function updateEyeTrackingUI(data) {
+
+    if (!data) return;
+
+    const eye = data.eye_features;
+    const gaze = data.gaze_features;
+
+    // FACE DETECTION
+    if (!data.face_detected) {
+        if (focusBadge) focusBadge.textContent = "No Face";
+        if (focusTitle) focusTitle.textContent = "Face Not Detected";
+        if (focusDescription) {
+            focusDescription.textContent =
+                "Please position your face in front of the camera.";
+        }
+
+        return;
+    }
+
+    // ATTENTION STATUS
+    const status = data.attention_status;
+
+    if (focusBadge) focusBadge.textContent = status;
+    if (focusTitle) focusTitle.textContent = status;
+
+    if (focusDescription) {
+        if (status === "Focused" || status === "On-screen") {
+            focusDescription.textContent =
+                "Your gaze and eye activity indicate an attentive state.";
+        } else if (status === "Distracted" || status === "Away") {
+            focusDescription.textContent =
+                "Your visual attention appears to be shifting.";
+        } else if (status === "Drowsy") {
+            focusDescription.textContent =
+                "Signs of prolonged eye closure have been detected.";
+        } else {
+            focusDescription.textContent =
+                "Monitoring your visual attention.";
+        }
+    }
+
+    // EYE FEATURES
+    if (eye) {
+        if (blinkCountDisplay) blinkCountDisplay.textContent = eye.blink_count;
+
+        if (perclosDisplay) {
+            perclosDisplay.textContent =
+                (eye.perclos * 100).toFixed(1) + "%";
+        }
+
+        if (eyeClosureDisplay) {
+            eyeClosureDisplay.textContent =
+                eye.eye_closed ? "Closed" : "Open";
+        }
+    }
+
+    // GAZE FEATURES
+    if (gaze && gazeDirectionDisplay) {
+        const horizontal = gaze.horizontal || "Unknown";
+        const vertical = gaze.vertical || "Unknown";
+
+        gazeDirectionDisplay.textContent =
+            `${horizontal} / ${vertical}`;
+    }
+}
+
+function startModelPolling() {
+
+    if (modelPollingInterval) return;
+
+    fetchLatestModelOutput();
+
+    modelPollingInterval = setInterval(
+        fetchLatestModelOutput,
+        1000
+    );
+}
+
+function stopModelPolling() {
+
+    if (modelPollingInterval) {
+        clearInterval(modelPollingInterval);
+        modelPollingInterval = null;
+    }
 }
 
 // ==============================
@@ -720,6 +845,7 @@ document.querySelectorAll("[data-page]").forEach(link => {
 window.addEventListener("beforeunload", () => {
 
     stopTimer();
+    stopModelPolling();
 
     if (cameraStream) {
         cameraStream.getTracks().forEach(track => track.stop());
