@@ -19,6 +19,15 @@ const startBtn = document.getElementById("startSession");
 const pauseBtn = document.getElementById("pauseSession");
 const endBtn = document.getElementById("endSession");
 
+const sessionTitleDisplay = document.getElementById("sessionTitleDisplay");
+const sessionSubtitleDisplay = document.getElementById("sessionSubtitleDisplay");
+
+const sessionTitleModal = document.getElementById("sessionTitleModal");
+const sessionTitleForm = document.getElementById("sessionTitleForm");
+const sessionTitleInput = document.getElementById("sessionTitleInput");
+const closeSessionModalBtn = document.getElementById("closeSessionModal");
+const cancelSessionModalBtn = document.getElementById("cancelSessionModal");
+
 const toast = document.getElementById("toast");
 
 // ==============================
@@ -31,6 +40,7 @@ let sessionInterval = null;
 let elapsedSeconds = 0;
 let sessionStarted = false;
 let sessionPaused = false;
+let currentSessionTitle = "";
 
 // ==============================
 // NOTIFICATION
@@ -227,10 +237,10 @@ function updateSessionStatus(status) {
 }
 
 // ==============================
-// START SESSION
+// SESSION TITLE MODAL
 // ==============================
 
-function startSession() {
+function openSessionTitleModal() {
 
     if (!cameraStream) {
         showToast("Please enable your camera first.");
@@ -238,6 +248,36 @@ function startSession() {
     }
 
     if (sessionStarted) return;
+
+    sessionTitleInput.value = "";
+    sessionTitleModal.hidden = false;
+
+    setTimeout(() => {
+        sessionTitleInput.focus();
+    }, 0);
+
+}
+
+function closeSessionTitleModal() {
+
+    sessionTitleModal.hidden = true;
+
+}
+
+// ==============================
+// START SESSION
+// ==============================
+
+function startSession(title) {
+
+    if (!cameraStream) {
+        showToast("Please enable your camera first.");
+        return;
+    }
+
+    if (sessionStarted) return;
+
+    currentSessionTitle = title || "Focus Session";
 
     sessionStarted = true;
     sessionPaused = false;
@@ -252,6 +292,15 @@ function startSession() {
 
     pauseBtn.textContent = "Ⅱ Pause";
 
+    if (sessionTitleDisplay) {
+        sessionTitleDisplay.textContent = currentSessionTitle;
+    }
+
+    if (sessionSubtitleDisplay) {
+        sessionSubtitleDisplay.textContent =
+            "Session in progress. Stay present and keep your pace.";
+    }
+
     document.getElementById("focusBadge").textContent = "Active";
 
     document.getElementById("focusTitle").textContent =
@@ -263,7 +312,7 @@ function startSession() {
     document.getElementById("musicStatus").innerHTML =
         '<span class="pulse-dot"></span> Music integration pending';
 
-    showToast("Focus session started!");
+    showToast(`Session "${currentSessionTitle}" started!`);
 
 }
 
@@ -361,6 +410,16 @@ function endSession() {
         '<span class="pulse-dot"></span> Waiting for session';
 
     elapsedSeconds = 0;
+    currentSessionTitle = "";
+
+    if (sessionTitleDisplay) {
+        sessionTitleDisplay.textContent = "Your focus journey starts here";
+    }
+
+    if (sessionSubtitleDisplay) {
+        sessionSubtitleDisplay.textContent =
+            "Take your time. ARTOVISION is ready to accompany you.";
+    }
 
     updateTimer();
 
@@ -372,7 +431,37 @@ function endSession() {
 // EVENT LISTENERS
 // ==============================
 
-startBtn.addEventListener("click", startSession);
+startBtn.addEventListener("click", openSessionTitleModal);
+
+sessionTitleForm.addEventListener("submit", event => {
+
+    event.preventDefault();
+
+    const title = sessionTitleInput.value.trim();
+
+    closeSessionTitleModal();
+    startSession(title);
+
+});
+
+closeSessionModalBtn.addEventListener("click", closeSessionTitleModal);
+cancelSessionModalBtn.addEventListener("click", closeSessionTitleModal);
+
+sessionTitleModal.addEventListener("click", event => {
+
+    if (event.target === sessionTitleModal) {
+        closeSessionTitleModal();
+    }
+
+});
+
+document.addEventListener("keydown", event => {
+
+    if (event.key === "Escape" && !sessionTitleModal.hidden) {
+        closeSessionTitleModal();
+    }
+
+});
 
 pauseBtn.addEventListener("click", togglePause);
 

@@ -23,10 +23,23 @@ def init_db():
             is_active INTEGER NOT NULL DEFAULT 1
         )""")
         conn.execute("""CREATE TABLE IF NOT EXISTS sessions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT,
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, session_title TEXT NOT NULL DEFAULT 'Study Session',
             started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             ended_at TEXT, is_guest INTEGER NOT NULL DEFAULT 0
         )""")
+                # Check and update existing sessions table
+        columns = [
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(sessions)"
+            ).fetchall()
+        ]
+
+        if "session_title" not in columns:
+            conn.execute("""
+                ALTER TABLE sessions
+                ADD COLUMN session_title TEXT NOT NULL DEFAULT 'Study Session'
+            """)
         conn.execute("""CREATE TABLE IF NOT EXISTS detection_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER,
             status TEXT NOT NULL, confidence REAL NOT NULL,
@@ -100,6 +113,11 @@ class ModelOutputInput(BaseModel):
 class SessionStartInput(BaseModel):
     user_id: Optional[str] = None
     is_guest: bool = True
+    session_title: str = Field(
+        default="Study Session",
+        min_length=1,
+        max_length=100
+    )
 
 RECOMMENDATION_CATEGORY = {
     "Focused": "Ambient",
@@ -158,8 +176,13 @@ def start_session(payload: SessionStartInput):
     if not payload.user_id:
         raise HTTPException(400, "user_id is required for a saved session.")
     with db() as conn:
-        cur = conn.execute("INSERT INTO sessions (user_id, is_guest) VALUES (?, 0)",
-                           (payload.user_id,))
+        cur = conn.execute(
+            """
+            INSERT INTO sessions (user_id, is_guest, session_title)
+            VALUES (?, 0, ?)
+            """,
+            (payload.user_id, payload.session_title.strip())
+        )
         session_id = cur.lastrowid
     return {"session_id": session_id, "saved": True, "message": "Session started."}
 

@@ -728,3 +728,140 @@
     border: none;
     background: #f8f7fb;
 }
+
+
+/* ==============================
+   SESSION TITLE MODAL
+============================== */
+
+.session-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(48, 43, 61, 0.42);
+    backdrop-filter: blur(3px);
+}
+
+.session-modal-overlay[hidden] {
+    display: none;
+}
+
+.session-modal {
+    position: relative;
+    width: min(440px, 100%);
+    padding: 28px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    box-shadow: 0 20px 60px rgba(48, 43, 61, 0.16);
+}
+
+.session-modal-close {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.session-modal-close:hover {
+    color: var(--ink);
+}
+
+.session-modal h2 {
+    margin: 11px 0 6px;
+    font: 700 20px "Plus Jakarta Sans", sans-serif;
+    letter-spacing: -0.6px;
+    color: var(--ink);
+}
+
+.session-modal-subtitle {
+    margin: 0 0 20px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+.session-modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.session-modal-form label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.session-modal-form input {
+    width: 100%;
+    height: 41px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--white);
+    color: var(--ink);
+    font: 12px "DM Sans", sans-serif;
+    outline: none;
+    transition: 0.2s ease;
+}
+
+.session-modal-form input:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px rgba(139, 122, 184, 0.12);
+}
+
+.session-modal-form input::placeholder {
+    color: #b5afc0;
+}
+
+.session-modal-hint {
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.session-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 14px;
+}
+
+.session-modal-actions button {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.session-modal-actions .secondary-button {
+    text-align: center;
+}
+
+body.settings-dark-preview .session-modal-actions .secondary-button {
+    background: var(--purple-soft);
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+@media (max-width: 520px) {
+    .session-modal {
+        padding: 22px 18px;
+    }
+
+    .session-modal-actions {
+        width: 100%;
+    }
+
+    .session-modal-actions button {
+        flex: 1;
+    }
+}

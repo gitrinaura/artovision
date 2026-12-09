@@ -323,8 +323,8 @@
                 <div class="control-icon">✦</div>
 
                 <div>
-                    <h3>Your focus journey starts here</h3>
-                    <p>
+                    <h3 id="sessionTitleDisplay">Your focus journey starts here</h3>
+                    <p id="sessionSubtitleDisplay">
                         Take your time. ARTOVISION is ready to accompany you.
                     </p>
                 </div>
@@ -380,6 +380,50 @@
             id="musicDrawerFrame"
             title="Music Discovery">
         </iframe>
+
+    </div>
+
+</div>
+
+<!-- SESSION TITLE MODAL -->
+<div class="session-modal-overlay" id="sessionTitleModal" hidden>
+
+    <div class="session-modal" role="dialog" aria-modal="true" aria-labelledby="sessionModalHeading">
+
+        <button type="button" class="session-modal-close" id="closeSessionModal" aria-label="Close">×</button>
+
+        <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            NEW FOCUS SESSION
+        </div>
+
+        <h2 id="sessionModalHeading">Name your session</h2>
+        <p class="session-modal-subtitle">
+            Give this focus session a title so it's easy to recognize later.
+        </p>
+
+        <form class="session-modal-form" id="sessionTitleForm">
+            <label for="sessionTitleInput">Session title</label>
+            <input
+                type="text"
+                id="sessionTitleInput"
+                maxlength="60"
+                placeholder="e.g. Biomedical Imaging, Deep Work..."
+                autocomplete="off"
+            >
+            <small class="session-modal-hint">
+                Optional — leave blank to use "Focus Session".
+            </small>
+
+            <div class="session-modal-actions">
+                <button type="button" class="secondary-button" id="cancelSessionModal">
+                    Cancel
+                </button>
+                <button type="submit" class="primary-button" id="confirmStartSession">
+                    ▶ Start Session
+                </button>
+            </div>
+        </form>
 
     </div>
 
