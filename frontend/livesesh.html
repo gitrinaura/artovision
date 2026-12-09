@@ -131,82 +131,130 @@
 
         <!-- SESSION CONTENT -->
         <section class="live-layout">
+           
+            <!-- LEFT COLUMN -->
+            <div class="left-column">
 
-            <!-- CAMERA PANEL -->
-            <article class="panel camera-panel">
+                <!-- CAMERA PANEL -->
+                <article class="panel camera-panel">
 
-                <div class="panel-heading">
+                    <div class="panel-heading">
 
-                    <div>
-                        <h3>Visual monitoring</h3>
-                        <p>Camera-based eye tracking</p>
+                        <div>
+                            <h3>Visual monitoring</h3>
+                            <p>Camera-based eye tracking</p>
+                        </div>
+
+                        <span class="camera-label">
+                            <span class="status-dot"></span>
+                            CAMERA
+                        </span>
+
                     </div>
 
-                    <span class="camera-label">
-                        <span class="status-dot"></span>
-                        CAMERA
-                    </span>
+                    <!-- CAMERA VIEW -->
+                    <div class="camera-container" id="cameraContainer">
 
-                </div>
+                        <img id="cameraVideo" class="camera-video" alt="ARTOVISION Live Camera" >
 
-                <!-- CAMERA VIEW -->
-                <div class="camera-container" id="cameraContainer">
+                        <div class="camera-placeholder" id="cameraPlaceholder">
 
-                    <img id="cameraVideo" class="camera-video" alt="ARTOVISION Live Camera" >
+                            <div class="camera-placeholder-icon">◉</div>
 
-                    <div class="camera-placeholder" id="cameraPlaceholder">
+                            <h3>Ready to focus?</h3>
 
-                        <div class="camera-placeholder-icon">◉</div>
+                            <p>
+                                Activate your camera to begin visual monitoring.
+                            </p>
 
-                        <h3>Ready to focus?</h3>
+                            <button class="primary-button" id="enableCamera">
+                                Enable Camera →
+                            </button>
 
-                        <p>
-                            Activate your camera to begin visual monitoring.
-                        </p>
+                        </div>
 
-                        <button class="primary-button" id="enableCamera">
-                            Enable Camera →
+                        <!-- CAMERA OVERLAY -->
+                        <div class="camera-overlay" id="cameraOverlay">
+
+                            <div class="camera-corner top-left"></div>
+                            <div class="camera-corner top-right"></div>
+                            <div class="camera-corner bottom-left"></div>
+                            <div class="camera-corner bottom-right"></div>
+
+                            <div class="tracking-indicator">
+                                <span class="pulse-dot"></span>
+                                Camera active
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CAMERA FOOTER -->
+                    <div class="camera-footer">
+
+                        <div class="camera-info">
+                            <span class="camera-info-icon">◉</span>
+                            <div>
+                                <strong id="cameraMessage">Camera not connected</strong>
+                                <span id="cameraSubMessage">
+                                    Enable camera to start monitoring
+                                </span>
+                            </div>
+                        </div>
+
+                        <button class="small-button" id="cameraToggle">
+                            Enable
                         </button>
 
                     </div>
 
-                    <!-- CAMERA OVERLAY -->
-                    <div class="camera-overlay" id="cameraOverlay">
+                </article>
 
-                        <div class="camera-corner top-left"></div>
-                        <div class="camera-corner top-right"></div>
-                        <div class="camera-corner bottom-left"></div>
-                        <div class="camera-corner bottom-right"></div>
+                <!-- MUSIC PANEL -->
+                <article class="panel music-panel">
 
-                        <div class="tracking-indicator">
-                            <span class="pulse-dot"></span>
-                            Camera active
+                   <div class="panel-heading">
+                        <div>
+                            <h3>Adaptive music</h3>
+                                <p>Music recommendation</p>
                         </div>
-
+                        <span class="music-icon">♫</span>
                     </div>
 
-                </div>
+                    <div class="music-content">
 
-                <!-- CAMERA FOOTER -->
-                <div class="camera-footer">
+                        <div class="music-art">♫</div>
 
-                    <div class="camera-info">
-                        <span class="camera-info-icon">◉</span>
-                        <div>
-                            <strong id="cameraMessage">Camera not connected</strong>
-                            <span id="cameraSubMessage">
-                                Enable camera to start monitoring
+                        <div class="music-details">
+                            <span class="music-category">
+                                FOCUS SOUNDTRACK
+                            </span>
+
+                            <strong id="musicTitle">
+                                Calm & Concentration
+                            </strong>
+
+                            <span id="musicDescription">
+                                Gentle ambient sounds
                             </span>
                         </div>
+
                     </div>
 
-                    <button class="small-button" id="cameraToggle">
-                        Enable
+                    <div class="music-status" id="musicStatus">
+                        <span class="pulse-dot"></span>
+                        Waiting for session
+                    </div>
+
+                    <button class="browse-music-button" id="openMusicDrawer">
+                        ♫ Browse Music
                     </button>
 
-                </div>
+                </article>
+                
+            </div>
 
-            </article>
 
             <!-- RIGHT PANEL -->
             <div class="monitoring-column">
@@ -243,6 +291,8 @@
                                 once monitoring starts.
                             </p>
                         </div>
+
+                        
 
                     </div>
 
@@ -303,48 +353,6 @@
                     <div class="timer-caption">
                         Total session time
                     </div>
-
-                </article>
-
-                <!-- MUSIC PANEL -->
-                <article class="panel music-panel">
-
-                    <div class="panel-heading">
-                        <div>
-                            <h3>Adaptive music</h3>
-                            <p>Music recommendation</p>
-                        </div>
-                        <span class="music-icon">♫</span>
-                    </div>
-
-                    <div class="music-content">
-
-                        <div class="music-art">♫</div>
-
-                        <div class="music-details">
-                            <span class="music-category">
-                                FOCUS SOUNDTRACK
-                            </span>
-
-                            <strong id="musicTitle">
-                                Calm & Concentration
-                            </strong>
-
-                            <span id="musicDescription">
-                                Gentle ambient sounds
-                            </span>
-                        </div>
-
-                    </div>
-
-                    <div class="music-status" id="musicStatus">
-                        <span class="pulse-dot"></span>
-                        Waiting for session
-                    </div>
-
-                    <button class="browse-music-button" id="openMusicDrawer">
-                        ♫ Browse Music
-                    </button>
 
                 </article>
 

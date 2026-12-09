@@ -87,25 +87,25 @@ def draw_points(frame, landmarks, indices, color, radius=2):
                        radius, color, -1, cv2.LINE_AA)
 
 
-def draw_face_landmarks(frame, landmarks):
-    h, w = frame.shape[:2]
+#def draw_face_landmarks(frame, landmarks):
+ #   h, w = frame.shape[:2]
 
     # Draw the full face landmark set.
-    for point in landmarks:
-        cv2.circle(frame, to_pixel(point, w, h), 1,
-                   FACE_COLOR, -1, cv2.LINE_AA)
+  #  for point in landmarks:
+   #     cv2.circle(frame, to_pixel(point, w, h), 1,
+    #               FACE_COLOR, -1, cv2.LINE_AA)
 
     # Highlight eye contours and iris landmarks.
-    draw_connections(frame, landmarks, RIGHT_EYE, EYE_COLOR)
-    draw_connections(frame, landmarks, LEFT_EYE, EYE_COLOR)
-    draw_points(frame, landmarks, RIGHT_IRIS, IRIS_COLOR, 3)
-    draw_points(frame, landmarks, LEFT_IRIS, IRIS_COLOR, 3)
+    #draw_connections(frame, landmarks, RIGHT_EYE, EYE_COLOR)
+    #draw_connections(frame, landmarks, LEFT_EYE, EYE_COLOR)
+    #draw_points(frame, landmarks, RIGHT_IRIS, IRIS_COLOR, 3)
+    #draw_points(frame, landmarks, LEFT_IRIS, IRIS_COLOR, 3)
 
     # Mark approximate iris centers.
-    for index in (468, 473):
-        if index < len(landmarks):
-            cv2.circle(frame, to_pixel(landmarks[index], w, h),
-                       5, (0, 255, 100), 2, cv2.LINE_AA)
+    #for index in (468, 473):
+     #   if index < len(landmarks):
+      #      cv2.circle(frame, to_pixel(landmarks[index], w, h),
+       #                5, (0, 255, 100), 2, cv2.LINE_AA)
 
 
 def create_landmarker():
@@ -226,7 +226,7 @@ def main():
                     attention_status=attention_status
                 )
 
-                draw_face_landmarks(frame, smoothed_landmarks)
+               # draw_face_landmarks(frame, smoothed_landmarks)
 
             else:
                 processor.reset()
