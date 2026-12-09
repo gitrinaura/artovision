@@ -45,7 +45,6 @@ const gazeDirectionDisplay = document.getElementById("gazeDirection");
 // VARIABLES
 // ==============================
 
-let cameraStream = null;
 let sessionInterval = null;
 
 let elapsedSeconds = 0;
@@ -80,70 +79,29 @@ function showToast(message) {
 }
 
 // ==============================
-// CAMERA ACCESS
+// CAMERA STREAM
 // ==============================
 
-async function enableCamera() {
+function startCameraStream() {
 
-    if (cameraStream) return;
+    video.src = `${API_BASE_URL}/api/video-stream`;
 
-    try {
+    cameraContainer.classList.add("camera-active");
 
-        cameraStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
-                facingMode: "user"
-            },
-            audio: false
-        });
+    cameraMessage.textContent = "Camera connected";
 
-        video.srcObject = cameraStream;
+    cameraSubMessage.textContent =
+        "Live camera preview is active";
 
-        cameraContainer.classList.add("camera-active");
+    cameraToggleBtn.textContent = "Disable";
 
-        cameraMessage.textContent = "Camera connected";
-
-        cameraSubMessage.textContent =
-            "Live camera preview is active";
-
-        cameraToggleBtn.textContent = "Disable";
-
-        showToast("Camera successfully connected!");
-
-    } catch (error) {
-
-        console.error("Camera error:", error);
-
-        if (error.name === "NotAllowedError") {
-            showToast("Please allow camera permission.");
-        } else if (error.name === "NotFoundError") {
-            showToast("No camera device found.");
-        } else {
-            showToast("Unable to access camera.");
-        }
-
-    }
+    showToast("Camera stream connected!");
 
 }
 
-// ==============================
-// DISABLE CAMERA
-// ==============================
+function stopCameraStream() {
 
-function disableCamera() {
-
-    if (cameraStream) {
-
-        cameraStream.getTracks().forEach(track => {
-            track.stop();
-        });
-
-        cameraStream = null;
-
-    }
-
-    video.srcObject = null;
+    video.removeAttribute("src");
 
     cameraContainer.classList.remove("camera-active");
 
@@ -160,23 +118,23 @@ function disableCamera() {
 // CAMERA BUTTONS
 // ==============================
 
-enableCameraBtn.addEventListener("click", enableCamera);
+enableCameraBtn.addEventListener("click", () => {
 
-cameraToggleBtn.addEventListener("click", async () => {
+    startCameraStream();
 
-    if (cameraStream) {
+});
 
-        if (sessionStarted && !sessionPaused) {
-            showToast("Pause or end your session first.");
-            return;
-        }
+cameraToggleBtn.addEventListener("click", () => {
 
-        disableCamera();
+    if (sessionStarted && !sessionPaused) {
+        showToast("Pause or end your session first.");
+        return;
+    }
 
+    if (video.src) {
+        stopCameraStream();
     } else {
-
-        await enableCamera();
-
+        startCameraStream();
     }
 
 });
@@ -290,7 +248,6 @@ async function startSession(title) {
     isStartingSession = true;
 
     const sessionTitle = (title || "").trim() || "Focus Session";
-    const activatedCameraHere = !cameraStream;
     const confirmButton = document.getElementById("confirmStartSession");
 
     try {
@@ -301,14 +258,8 @@ async function startSession(title) {
         cancelSessionModalBtn.disabled = true;
         closeSessionModalBtn.disabled = true;
 
-        // 1. Activate camera
-        if (!cameraStream) {
-            await enableCamera();
-        }
-
-        if (!cameraStream) {
-            throw new Error("Camera could not be activated.");
-        }
+        // 1. Connect to Python camera stream
+        startCameraStream();
 
         // 2. Get current user
         let currentUser = null;
@@ -412,10 +363,6 @@ async function startSession(title) {
 
         showToast(error.message || "Unable to start session.");
 
-        if (activatedCameraHere && cameraStream && !sessionStarted) {
-            disableCamera();
-        }
-
     } finally {
 
         isStartingSession = false;
@@ -465,10 +412,7 @@ function togglePause() {
 
     } else {
 
-        if (!cameraStream) {
-            showToast("Please enable your camera before resuming.");
-            return;
-        }
+        startCameraStream();
 
         sessionPaused = false;
 
@@ -550,7 +494,7 @@ async function endSession() {
 
     pauseBtn.textContent = "Ⅱ Pause";
 
-    disableCamera();
+    stopCameraStream();
 
     document.getElementById("focusPercentage").textContent = "--";
 
@@ -847,9 +791,6 @@ window.addEventListener("beforeunload", () => {
 
     stopTimer();
     stopModelPolling();
-
-    if (cameraStream) {
-        cameraStream.getTracks().forEach(track => track.stop());
-    }
+    stopCameraStream();
 
 });
