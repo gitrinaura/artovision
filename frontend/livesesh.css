@@ -910,3 +910,195 @@ body.settings-dark-preview .session-modal-actions .secondary-button {
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+/* ==============================
+   LIVE SESSION UI ADJUSTMENT
+============================== */
+
+/* Main layout */
+.live-layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+/* Camera panel */
+.camera-panel {
+    padding: 20px;
+    min-width: 0;
+}
+
+/* Camera preview */
+.camera-container {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 430px;
+    height: auto;
+    margin-top: 18px;
+    overflow: hidden;
+    border-radius: 14px;
+    position: relative;
+    background: #292536;
+}
+
+/* MJPEG image stream */
+.camera-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: none;
+}
+
+.camera-container.camera-active img {
+    display: block;
+}
+
+/* Placeholder */
+.camera-container.camera-active .camera-placeholder {
+    display: none;
+}
+
+/* Monitoring column */
+.monitoring-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.monitoring-column .panel {
+    padding: 19px;
+}
+
+/* Focus status */
+.focus-status-content {
+    gap: 15px;
+    margin-top: 18px;
+}
+
+.focus-circle {
+    width: 100px;
+    height: 100px;
+}
+
+.focus-circle::before {
+    width: 80px;
+    height: 80px;
+}
+
+/* Eye tracking metrics */
+.eye-metrics-grid {
+    gap: 12px;
+    margin-top: 17px;
+}
+
+.eye-metric {
+    padding: 15px;
+    min-width: 0;
+}
+
+.eye-metric span {
+    font-size: 11px;
+}
+
+.eye-metric strong {
+    font-size: 19px;
+}
+
+/* Timer */
+.timer-value {
+    font-size: 27px;
+    margin-top: 15px;
+}
+
+/* Camera footer */
+.camera-footer {
+    margin-top: 14px;
+}
+
+/* Session control */
+.control-panel {
+    margin-top: 18px;
+}
+
+/* ==============================
+   RESPONSIVE ADJUSTMENT
+============================== */
+
+@media (max-width: 1100px) {
+    .live-layout {
+        grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr);
+        gap: 14px;
+    }
+
+    .monitoring-column .panel {
+        padding: 15px;
+    }
+
+    .focus-status-content {
+        gap: 10px;
+    }
+
+    .focus-circle {
+        width: 85px;
+        height: 85px;
+    }
+
+    .focus-circle::before {
+        width: 67px;
+        height: 67px;
+    }
+}
+
+@media (max-width: 800px) {
+    .live-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .monitoring-column {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .music-panel {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 520px) {
+    .live-heading {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .camera-panel {
+        padding: 13px;
+    }
+
+    .camera-container {
+        aspect-ratio: 4 / 3;
+        max-height: 350px;
+    }
+
+    .monitoring-column {
+        grid-template-columns: 1fr;
+    }
+
+    .music-panel {
+        grid-column: auto;
+    }
+
+    .control-panel {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .control-buttons {
+        width: 100%;
+    }
+
+    .control-buttons button {
+        flex: 1;
+    }
+}
