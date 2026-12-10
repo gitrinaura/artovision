@@ -182,6 +182,9 @@
         duration: 0,
         volume: savedVolume,
         favorites: savedFavorites,
+        queue: [],
+        adaptiveTrack: null,
+        adaptiveEnabled: true,
         status: initialTrack ? "Track selected" : "Ready",
         errorMessage: null
     };
@@ -196,7 +199,19 @@
         return {
             ...state,
             track: state.track ? { ...state.track } : null,
-            favorites: [...state.favorites]
+            favorites: [...state.favorites],
+
+            queue: state.queue.map(item => ({
+                ...item,
+                track: { ...item.track }
+            })),
+
+            adaptiveTrack: state.adaptiveTrack
+                ? {
+                    ...state.adaptiveTrack,
+                    track: { ...state.adaptiveTrack.track }
+                }
+                : null
         };
     }
 
@@ -301,6 +316,99 @@
         }
     }
 
+
+    // ======================================
+    // QUEUE MANAGEMENT
+    // ======================================
+
+    let queueItemCounter = 0;
+
+    // Add a manually selected track to the queue
+    function addToQueue(trackLike) {
+        const track = findMatchingTrack(trackLike);
+
+        if (!track) return false;
+
+        const queueItem = {
+            queueId: `manual-${Date.now()}-${++queueItemCounter}`,
+            track: { ...track },
+            source: "manual"
+        };
+
+        state.queue.push(queueItem);
+
+        notify("queue");
+        return true;
+    }
+
+
+    // Remove one item from the queue
+    function removeFromQueue(queueId) {
+        const manualIndex = state.queue.findIndex(
+            item => item.queueId === queueId
+        );
+
+        if (manualIndex >= 0) {
+            state.queue.splice(manualIndex, 1);
+            notify("queue");
+            return true;
+        }
+
+        if (
+            state.adaptiveTrack &&
+            state.adaptiveTrack.queueId === queueId
+        ) {
+            state.adaptiveTrack = null;
+            notify("queue");
+            return true;
+        }
+
+        return false;
+    }
+
+
+    // Clear all upcoming tracks
+    function clearQueue() {
+        state.queue = [];
+        state.adaptiveTrack = null;
+
+        notify("queue");
+    }
+
+
+    // Add or replace the automatic recommendation
+    function setAdaptiveRecommendation(trackLike) {
+        if (!state.adaptiveEnabled) return false;
+
+        const track = findMatchingTrack(trackLike);
+
+        if (!track) return false;
+
+        state.adaptiveTrack = {
+            queueId: `adaptive-${Date.now()}`,
+            track: { ...track },
+            source: "adaptive"
+        };
+
+        notify("queue");
+        return true;
+    }
+
+
+    // Enable or disable Adaptive Queue
+    function setAdaptiveEnabled(enabled) {
+        state.adaptiveEnabled = Boolean(enabled);
+
+        // Remove pending adaptive recommendation when disabled.
+        if (!state.adaptiveEnabled) {
+            state.adaptiveTrack = null;
+        }
+
+        notify("adaptive-toggle");
+        return state.adaptiveEnabled;
+    }
+
+
     function togglePlayPause() {
         if (!state.track) {
             loadTrack(playlists[0].tracks[0], 0, 0, true);
@@ -314,7 +422,46 @@
         }
     }
 
+    
     function nextTrack(autoPlay = true) {
+
+        // Priority 1: Manual Queue
+        if (state.queue.length > 0) {
+            const nextItem = state.queue.shift();
+
+            notify("queue");
+
+            loadTrack(
+                nextItem.track,
+                nextItem.track.playlistIndex,
+                nextItem.track.songIndex,
+                autoPlay
+            );
+
+            return;
+        }
+
+
+        // Priority 2: Adaptive Queue
+        if (state.adaptiveTrack && state.adaptiveEnabled) {
+            const nextItem = state.adaptiveTrack;
+
+            state.adaptiveTrack = null;
+
+            notify("queue");
+
+            loadTrack(
+                nextItem.track,
+                nextItem.track.playlistIndex,
+                nextItem.track.songIndex,
+                autoPlay
+            );
+
+            return;
+        }
+
+
+        // Priority 3: Continue current playlist
         let pIndex = state.playlistIndex;
         let sIndex = state.songIndex;
 
@@ -326,8 +473,14 @@
         const playlist = playlists[pIndex];
         const nextIndex = (sIndex + 1) % playlist.tracks.length;
 
-        loadTrack(playlist.tracks[nextIndex], pIndex, nextIndex, autoPlay);
+        loadTrack(
+            playlist.tracks[nextIndex],
+            pIndex,
+            nextIndex,
+            autoPlay
+        );
     }
+
 
     function previousTrack(autoPlay = true) {
         if (state.track && audio.currentTime > 3) {
@@ -457,6 +610,12 @@
         previousTrack,
         seekRatio,
         setVolume,
-        toggleFavorite
+        toggleFavorite,
+
+        addToQueue,
+        removeFromQueue,
+        clearQueue,
+        setAdaptiveRecommendation,
+        setAdaptiveEnabled,
     };
 })();

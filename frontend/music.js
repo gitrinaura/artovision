@@ -32,6 +32,11 @@ const searchInput = document.getElementById("musicSearch");
 const emptyMessage = document.getElementById("emptyMessage");
 const favoritesList = document.getElementById("favoritesList");
 
+// Queue elements
+const queueList = document.getElementById("queueList");
+const clearQueueButton = document.getElementById("clearQueueButton");
+const adaptiveQueueToggle = document.getElementById("adaptiveQueueToggle");
+
 const playRecommendationBtn =
     document.getElementById("playRecommendation");
 
@@ -203,6 +208,129 @@ function updateCardStates() {
 
 
 // ======================================
+// MUSIC QUEUE
+// ======================================
+
+function renderQueue(state) {
+
+    if (!queueList || !state) return;
+
+    queueList.innerHTML = "";
+
+    const manualQueue = state.queue || [];
+    const adaptiveTrack = state.adaptiveTrack;
+
+    // Empty queue
+    if (manualQueue.length === 0 && !adaptiveTrack) {
+
+        queueList.innerHTML = `
+            <div class="queue-empty">
+                <span>♫</span>
+                <strong>Your queue is empty</strong>
+                <p>Add some music to decide what plays next.</p>
+            </div>
+        `;
+
+    }
+
+    // Manual queue items
+    manualQueue.forEach((item, index) => {
+
+        const track = item.track;
+
+        const row = document.createElement("div");
+        row.className = "queue-item";
+
+        const image = document.createElement("img");
+        image.className = "queue-item-image";
+        image.src = track.image;
+        image.alt = `${track.name} artwork`;
+
+        const info = document.createElement("div");
+        info.className = "queue-item-info";
+
+        const title = document.createElement("strong");
+        title.textContent = track.name;
+
+        const subtitle = document.createElement("span");
+        subtitle.textContent = track.playlistName;
+
+        const badge = document.createElement("span");
+        badge.className = "queue-item-badge";
+        badge.textContent = `Queue #${index + 1}`;
+
+        info.append(title, subtitle, badge);
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "queue-remove-button";
+        removeButton.textContent = "×";
+        removeButton.setAttribute("aria-label", `Remove ${track.name}`);
+
+        removeButton.addEventListener("click", () => {
+            musicHub.removeFromQueue(item.queueId);
+            showToast(`Removed ${track.name} from queue.`);
+        });
+
+        row.append(image, info, removeButton);
+        queueList.appendChild(row);
+
+    });
+
+    // Adaptive recommendation
+    if (adaptiveTrack && state.adaptiveEnabled) {
+
+        const track = adaptiveTrack.track;
+
+        const row = document.createElement("div");
+        row.className = "queue-item";
+
+        const image = document.createElement("img");
+        image.className = "queue-item-image";
+        image.src = track.image;
+        image.alt = `${track.name} artwork`;
+
+        const info = document.createElement("div");
+        info.className = "queue-item-info";
+
+        const title = document.createElement("strong");
+        title.textContent = track.name;
+
+        const subtitle = document.createElement("span");
+        subtitle.textContent = track.playlistName;
+
+        const badge = document.createElement("span");
+        badge.className = "queue-item-badge";
+        badge.textContent = "ARTOVISION Pick";
+
+        info.append(title, subtitle, badge);
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "queue-remove-button";
+        removeButton.textContent = "×";
+        removeButton.setAttribute("aria-label", `Remove ${track.name}`);
+
+        removeButton.addEventListener("click", () => {
+            musicHub.removeFromQueue(adaptiveTrack.queueId);
+            showToast("Adaptive recommendation removed.");
+        });
+
+        row.append(image, info, removeButton);
+        queueList.appendChild(row);
+
+    }
+
+    // Sync adaptive toggle
+    if (adaptiveQueueToggle) {
+        adaptiveQueueToggle.checked = Boolean(state.adaptiveEnabled);
+    }
+
+}
+
+
+
+// ======================================
 // 8. SYNC FROM SHARED MUSIC HUB
 // ======================================
 
@@ -264,6 +392,7 @@ function syncFromMusicHub(state, eventType) {
 
     updateProgressUI(state);
     updateCardStates();
+    renderQueue(state);
 
     if (eventType === "error" && state.errorMessage) {
         showToast(state.errorMessage);
@@ -372,12 +501,36 @@ function openPlaylistModal(playlistIndex) {
 
         });
 
+        // Add to Queue button
+
+        const queueButton = document.createElement("button");
+
+        queueButton.type = "button";
+        queueButton.className = "queue-add-button";
+        queueButton.textContent = "+ Queue";
+
+        queueButton.addEventListener("click", event => {
+
+            event.stopPropagation();
+
+            const added = musicHub.addToQueue(track);
+
+            if (added) {
+                showToast(`Added ${track.name} to queue!`);
+            } else {
+                showToast("Unable to add this track.");
+            }
+
+        });
+
 
         row.appendChild(number);
 
         row.appendChild(info);
 
         row.appendChild(button);
+
+        row.appendChild(queueButton);
 
         playlistTracksList.appendChild(row);
 
@@ -529,6 +682,44 @@ nextButton.addEventListener("click", () => {
 
 });
 
+// ======================================
+// QUEUE CONTROLS
+// ======================================
+
+// Clear Queue
+
+if (clearQueueButton) {
+
+    clearQueueButton.addEventListener("click", () => {
+
+        musicHub.clearQueue();
+
+        showToast("Queue cleared!");
+
+    });
+
+}
+
+
+// Adaptive Queue Toggle
+
+if (adaptiveQueueToggle) {
+
+    adaptiveQueueToggle.addEventListener("change", () => {
+
+        const enabled = adaptiveQueueToggle.checked;
+
+        musicHub.setAdaptiveEnabled(enabled);
+
+        showToast(
+            enabled
+                ? "Adaptive Queue enabled."
+                : "Adaptive Queue disabled."
+        );
+
+    });
+
+}
 
 // ======================================
 // 13. PROGRESS BAR
