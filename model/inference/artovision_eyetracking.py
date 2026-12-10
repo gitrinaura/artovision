@@ -19,7 +19,9 @@ Press Q or ESC to quit.
 
 
 from pathlib import Path
+import queue
 import signal
+import threading
 import time
 import requests
 
@@ -134,6 +136,66 @@ def handle_stop_signal(signum, frame):
     raise KeyboardInterrupt
 
 
+class AsyncLatestPoster:
+    """Send only the latest HTTP payload in a background daemon thread."""
+
+    def __init__(self, sender_fn):
+        self._queue = queue.Queue(maxsize=1)
+        self._stop_event = threading.Event()
+        self._sender_fn = sender_fn
+        self._session = requests.Session()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def submit(self, payload):
+        if self._stop_event.is_set():
+            return
+        try:
+            self._queue.get_nowait()
+        except queue.Empty:
+            pass
+        try:
+            self._queue.put_nowait(payload)
+        except queue.Full:
+            pass
+
+    def _run(self):
+        while not self._stop_event.is_set():
+            try:
+                payload = self._queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if payload is None:
+                break
+            self._sender_fn(self._session, payload)
+
+    def close(self):
+        self._stop_event.set()
+        self.submit(None)
+        self._session.close()
+
+
+def _send_model_output(session, payload):
+    try:
+        response = session.post(API_URL, json=payload, timeout=1)
+        response.raise_for_status()
+        print("Model output sent successfully!")
+    except requests.RequestException as error:
+        print(f"Backend connection error: {error}")
+
+
+def _send_video_frame(session, frame_bytes):
+    try:
+        session.post(
+            VIDEO_FRAME_URL,
+            data=frame_bytes,
+            headers={"Content-Type": "image/jpeg"},
+            timeout=0.5
+        )
+    except requests.RequestException:
+        pass
+
+
 def main():
     signal.signal(signal.SIGINT, handle_stop_signal)
     signal.signal(signal.SIGTERM, handle_stop_signal)
@@ -141,10 +203,10 @@ def main():
         signal.signal(signal.SIGBREAK, handle_stop_signal)
 
     landmarker = create_landmarker()
-    processor = LandmarkProcessor(alpha=0.35)
+    processor = LandmarkProcessor(alpha=0.45)
     eye_extractor = EyeFeatureExtractor(
         ear_threshold=0.23,
-        blink_consecutive_frames=1,
+        blink_consecutive_frames=2,
         long_closure_threshold=1.5,
         perclos_window=10.0
     )
@@ -153,6 +215,8 @@ def main():
         away_duration=2.0
     )
     output_formatter = ModelOutputFormatter()
+    output_poster = AsyncLatestPoster(_send_model_output)
+    frame_poster = AsyncLatestPoster(_send_video_frame)
 
     # CAP_DSHOW is suitable for Windows. If it fails on your setup,
     # replace this with cv2.VideoCapture(CAMERA_INDEX).
@@ -251,25 +315,11 @@ def main():
                     attention_status="Uncertain"
                 )
 
-            # Send model output to FastAPI once per second
+            # Send model output to FastAPI once per second (non-blocking)
             current_time = time.time()
 
             if current_time - last_send_time >= 1.0:
-
-                try:
-                    response = requests.post(
-                        API_URL,
-                        json=model_output,
-                        timeout=1
-                    )
-
-                    response.raise_for_status()
-
-                    print("Model output sent successfully!")
-
-                except requests.RequestException as error:
-                    print(f"Backend connection error: {error}")
-
+                output_poster.submit(model_output)
                 last_send_time = current_time
 
             # Print model output once per second
@@ -285,7 +335,7 @@ def main():
             previous_time = now
 
             # Information panel.
-            # Send processed webcam frame to FastAPI
+            # Send processed webcam frame to FastAPI (non-blocking)
             current_time = time.time()
 
             if current_time - last_frame_send_time >= FRAME_SEND_INTERVAL:
@@ -297,16 +347,7 @@ def main():
                 )
 
                 if success:
-                    try:
-                        requests.post(
-                            VIDEO_FRAME_URL,
-                            data=buffer.tobytes(),
-                            headers={"Content-Type": "image/jpeg"},
-                            timeout=0.5
-                        )
-
-                    except requests.RequestException:
-                        pass
+                    frame_poster.submit(buffer.tobytes())
 
                 last_frame_send_time = current_time
 
@@ -314,6 +355,8 @@ def main():
         print("Stopping eye tracking model...")
 
     finally:
+        output_poster.close()
+        frame_poster.close()
         camera.release()
         landmarker.close()
         print("Webcam and MediaPipe Face Landmarker closed.")

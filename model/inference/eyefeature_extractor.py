@@ -7,14 +7,16 @@ class EyeFeatureExtractor:
     def __init__(
         self,
         ear_threshold=0.23,
-        blink_consecutive_frames=1,
+        blink_consecutive_frames=2,
         long_closure_threshold=1.5,
-        perclos_window=10.0
+        perclos_window=10.0,
+        adaptive_calibration=True
     ):
         self.ear_threshold = ear_threshold
         self.blink_consecutive_frames = blink_consecutive_frames
         self.long_closure_threshold = long_closure_threshold
         self.perclos_window = perclos_window
+        self.adaptive_calibration = adaptive_calibration
 
         self.closed_frames = 0
         self.blink_count = 0
@@ -22,12 +24,34 @@ class EyeFeatureExtractor:
 
         self.closed_start_time = None
 
+        # Adaptive open-eye EAR baseline calibration
+        self._calibration_samples = []
+        self._calibration_target = 30
+        self.baseline_open_ear = None
+        self.effective_ear_threshold = ear_threshold
+
         # Store completed eye-closure intervals
         self.closed_intervals = deque()
 
         # MediaPipe eye landmark indices
         self.RIGHT_EYE = [33, 160, 158, 133, 153, 144]
         self.LEFT_EYE = [362, 385, 387, 263, 373, 380]
+
+    def _update_calibration(self, average_ear):
+        if not self.adaptive_calibration or self.baseline_open_ear is not None:
+            return
+
+        # Only sample plausible open-eye frames so early blinks/closures
+        # do not pull the threshold down.
+        if average_ear > 0.18:
+            self._calibration_samples.append(average_ear)
+
+        if len(self._calibration_samples) >= self._calibration_target:
+            open_ear = float(np.percentile(self._calibration_samples, 75))
+            self.baseline_open_ear = open_ear
+            self.effective_ear_threshold = float(
+                np.clip(0.72 * open_ear, 0.17, 0.27)
+            )
 
     def calculate_ear(self, landmarks, eye_indices):
         points = landmarks[eye_indices][:, :2]
@@ -92,9 +116,10 @@ class EyeFeatureExtractor:
         )
 
         average_ear = (right_ear + left_ear) / 2.0
+        self._update_calibration(average_ear)
 
         # Detect eye closure
-        if average_ear < self.ear_threshold:
+        if average_ear < self.effective_ear_threshold:
 
             self.closed_frames += 1
 

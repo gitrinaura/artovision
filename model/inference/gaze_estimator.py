@@ -13,15 +13,21 @@ class GazeEstimator:
         self.LEFT_IRIS = [473, 474, 475, 476, 477]
 
         # Direction thresholds
-        self.LEFT_THRESHOLD = 0.42
-        self.RIGHT_THRESHOLD = 0.58
+        self.LEFT_THRESHOLD = 0.40
+        self.RIGHT_THRESHOLD = 0.60
 
         self.UP_THRESHOLD = 0.35
         self.DOWN_THRESHOLD = 0.65
 
+        # Cheek and nose landmarks for head-turn fallback
+        self.NOSE_TIP = 1
+        self.LEFT_FACE = 234
+        self.RIGHT_FACE = 454
+        self.HEAD_YAW_THRESHOLD = 0.22
+
     def calculate_iris_position(self, landmarks, eye_indices, iris_indices):
         """
-        Calculate iris position relative to eye boundaries.
+        Calculate iris position relative to head-roll-aligned eye boundaries.
         """
 
         eye_points = landmarks[eye_indices][:, :2]
@@ -30,12 +36,31 @@ class GazeEstimator:
         # Calculate iris center
         iris_center = np.mean(iris_points, axis=0)
 
-        # Determine eye boundaries
-        min_x = np.min(eye_points[:, 0])
-        max_x = np.max(eye_points[:, 0])
+        # Align axes to eye corners so head tilt (roll) does not skew gaze
+        corner_a = eye_points[0]
+        corner_b = eye_points[3]
+        left_corner, right_corner = (
+            (corner_a, corner_b)
+            if corner_a[0] <= corner_b[0]
+            else (corner_b, corner_a)
+        )
 
-        min_y = np.min(eye_points[:, 1])
-        max_y = np.max(eye_points[:, 1])
+        corner_vec = right_corner - left_corner
+        corner_dist = float(np.linalg.norm(corner_vec))
+        if corner_dist < 1e-6:
+            return None
+
+        axis_x = corner_vec / corner_dist
+        axis_y = np.array([-axis_x[1], axis_x[0]], dtype=np.float32)
+
+        rel_eye = eye_points - left_corner
+        proj_x = rel_eye @ axis_x
+        proj_y = rel_eye @ axis_y
+
+        min_x = float(np.min(proj_x))
+        max_x = float(np.max(proj_x))
+        min_y = float(np.min(proj_y))
+        max_y = float(np.max(proj_y))
 
         eye_width = max_x - min_x
         eye_height = max_y - min_y
@@ -43,11 +68,41 @@ class GazeEstimator:
         if eye_width < 1e-6 or eye_height < 1e-6:
             return None
 
+        # Prevent partial squinting from amplifying vertical noise
+        effective_height = max(eye_height, 0.25 * eye_width)
+        center_y = (min_y + max_y) / 2.0
+
+        rel_iris = iris_center - left_corner
+        iris_x = float(rel_iris @ axis_x)
+        iris_y = float(rel_iris @ axis_y)
+
         # Normalize iris position within eye boundaries
-        gaze_x = (iris_center[0] - min_x) / eye_width
-        gaze_y = (iris_center[1] - min_y) / eye_height
+        gaze_x = (iris_x - min_x) / eye_width
+        gaze_y = 0.5 + (iris_y - center_y) / effective_height
 
         return gaze_x, gaze_y
+
+    def estimate_head_horizontal(self, landmarks):
+        """
+        Detect obvious horizontal head turns as fallback when iris stays centered.
+        """
+        if len(landmarks) <= self.RIGHT_FACE:
+            return None
+
+        left_x = float(landmarks[self.LEFT_FACE][0])
+        right_x = float(landmarks[self.RIGHT_FACE][0])
+        nose_x = float(landmarks[self.NOSE_TIP][0])
+
+        face_width = abs(right_x - left_x)
+        if face_width < 1e-6:
+            return None
+
+        yaw_ratio = (nose_x - (left_x + right_x) / 2.0) / face_width
+        if yaw_ratio < -self.HEAD_YAW_THRESHOLD:
+            return "Left"
+        if yaw_ratio > self.HEAD_YAW_THRESHOLD:
+            return "Right"
+        return None
 
     def estimate_direction(self, gaze_x, gaze_y):
         """
@@ -112,6 +167,11 @@ class GazeEstimator:
         horizontal, vertical = self.estimate_direction(
             gaze_x, gaze_y
         )
+
+        if horizontal == "Center":
+            head_horizontal = self.estimate_head_horizontal(landmarks)
+            if head_horizontal is not None:
+                horizontal = head_horizontal
 
         return {
             "gaze_x": float(gaze_x),
