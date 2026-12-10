@@ -5,89 +5,15 @@
 // REAL MP3 PLAYER + LIVE SESSION INTEGRATION
 // ======================================
 
+const musicHub = window.artovisionMusicHub;
+
 
 // ======================================
 // 1. PLAYLIST DATA
 // ======================================
 
-const playlists = [
-    {
-        name: "Soft Focus",
-        folder: "soft-focus",
-        category: "Focus",
-        genre: "Instrumental",
-        image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=500"
-    },
-    {
-        name: "Lo-fi Study",
-        folder: "lofi-study",
-        category: "Focus",
-        genre: "Lo-fi",
-        image: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=500"
-    },
-    {
-        name: "Calm Waves",
-        folder: "calm-waves",
-        category: "Relax",
-        genre: "Nature Sounds",
-        image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=500"
-    },
-    {
-        name: "Energy Boost",
-        folder: "energy-boost",
-        category: "Energize",
-        genre: "Electronic",
-        image: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500"
-    },
-    {
-        name: "Dreamy Space",
-        folder: "dreamy-spaces",
-        category: "Ambient",
-        genre: "Ambient",
-        image: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=500"
-    },
-    {
-        name: "Morning Breeze",
-        folder: "morning-breeze",
-        category: "Relax",
-        genre: "Nature Sounds",
-        image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=500"
-    }
-];
-
-
-// Generate five different MP3 paths for every playlist.
-
-playlists.forEach((playlist, playlistIndex) => {
-
-    playlist.tracks = Array.from({ length: 5 }, (_, index) => {
-
-        const number = String(index + 1).padStart(2, "0");
-
-        return {
-            id: `${playlist.folder}-${number}`,
-            name: `${playlist.name} ${number}`,
-            playlistName: playlist.name,
-            playlistIndex: playlistIndex,
-            songIndex: index,
-            category: playlist.category,
-            subtitle: `${playlist.genre} · Track ${number}`,
-            audio: `audio/${playlist.folder}/${number}.mp3`,
-            image: playlist.image
-        };
-
-    });
-
-});
-
-
-// Deep Focus uses the first track from Soft Focus.
-
-const recommendedTrack = {
-    ...playlists[0].tracks[0],
-    name: "Deep Focus",
-    subtitle: "Recommended · Soft Focus 01"
-};
+const playlists = musicHub.playlists;
+const recommendedTrack = musicHub.recommendedTrack;
 
 
 // ======================================
@@ -159,16 +85,9 @@ let currentSongIndex = -1;
 
 let currentTrack = null;
 let isPlaying = false;
+let unsubscribeMusicHub = null;
 
 const favorites = new Set();
-
-const audioPlayer = new Audio();
-
-audioPlayer.preload = "metadata";
-
-audioPlayer.volume = volumeControl
-    ? Number(volumeControl.value) / 100
-    : 0.7;
 
 
 // ======================================
@@ -218,13 +137,13 @@ function formatTime(totalSeconds) {
 // 6. UPDATE PROGRESS BAR
 // ======================================
 
-function updateProgressUI() {
+function updateProgressUI(state) {
 
     if (!currentTimeEl || !totalTimeEl || !progressFill) {
         return;
     }
 
-    if (!currentTrack) {
+    if (!state || !state.track) {
 
         currentTimeEl.textContent = "0:00";
         totalTimeEl.textContent = "0:00";
@@ -234,11 +153,11 @@ function updateProgressUI() {
         return;
     }
 
-    const duration = Number.isFinite(audioPlayer.duration)
-        ? audioPlayer.duration
+    const duration = Number.isFinite(state.duration)
+        ? state.duration
         : 0;
 
-    const current = audioPlayer.currentTime || 0;
+    const current = state.currentTime || 0;
 
     currentTimeEl.textContent = formatTime(current);
     totalTimeEl.textContent = formatTime(duration);
@@ -284,38 +203,70 @@ function updateCardStates() {
 
 
 // ======================================
-// 8. SAVE SELECTED TRACK
+// 8. SYNC FROM SHARED MUSIC HUB
 // ======================================
 
-function saveSelectedTrack(track) {
+function syncFromMusicHub(state, eventType) {
 
-    try {
+    if (!state) return;
 
-        const savedTrack = {
-            id: track.id,
-            name: track.name,
-            playlistName: track.playlistName,
-            subtitle: track.subtitle,
-            image: track.image,
-            audio: track.audio,
-            playlistIndex: track.playlistIndex,
-            songIndex: track.songIndex
-        };
+    currentTrack = state.track;
+    currentPlaylistIndex = state.playlistIndex;
+    currentSongIndex = state.songIndex;
+    isPlaying = Boolean(state.isPlaying);
 
-        localStorage.setItem(
-            "artovisionSelectedTrack",
-            JSON.stringify(savedTrack)
-        );
+    if (state.track) {
 
-    } catch (error) {
+        playerImage.src = state.track.image;
+        playerImage.alt = `${state.track.playlistName} artwork`;
+        playerTitle.textContent = state.track.name;
+        playerSubtitle.textContent =
+            `${state.track.playlistName} · ${state.track.subtitle}`;
 
-        console.error(
-            "Unable to save selected music:",
-            error
-        );
+    } else {
 
-        showToast("Unable to save your selected music.");
+        playerTitle.textContent = "Select a playlist";
+        playerSubtitle.textContent = "Music Discovery";
 
+    }
+
+    playButton.textContent = isPlaying ? "Ⅱ" : "▶";
+
+    if (volumeControl && document.activeElement !== volumeControl) {
+        const volPercent = Math.round((state.volume ?? 0.7) * 100);
+        volumeControl.value = String(volPercent);
+        volumeControl.title = `Volume: ${volPercent}%`;
+    }
+
+    // Sync favorites
+    const nextFavs = new Set(state.favorites || []);
+    const favChanged =
+        eventType === "init" ||
+        eventType === "favorites" ||
+        nextFavs.size !== favorites.size ||
+        [...nextFavs].some(i => !favorites.has(i));
+
+    if (favChanged) {
+        favorites.clear();
+        nextFavs.forEach(i => favorites.add(i));
+
+        musicCards.forEach((card, index) => {
+            const favoriteButton = card.querySelector(".favorite-button");
+            const isFav = favorites.has(index);
+            if (favoriteButton) {
+                favoriteButton.classList.toggle("favorited", isFav);
+                favoriteButton.textContent = isFav ? "♥" : "♡";
+            }
+        });
+
+        renderFavorites();
+    }
+
+    updateProgressUI(state);
+    updateCardStates();
+
+    if (eventType === "error" && state.errorMessage) {
+        showToast(state.errorMessage);
     }
 
 }
@@ -408,12 +359,14 @@ function openPlaylistModal(playlistIndex) {
 
         button.addEventListener("click", () => {
 
-            loadTrack(
+            musicHub.loadTrack(
                 track,
                 playlistIndex,
                 songIndex,
                 true
             );
+
+            showToast(`Now playing: ${track.name}`);
 
             closePlaylistSelector();
 
@@ -537,324 +490,57 @@ function updatePlaylistTrackStates() {
 
 
 // ======================================
-// 12. LOAD AND PLAY TRACK
-// ======================================
-
-function loadTrack(
-    track,
-    playlistIndex,
-    songIndex,
-    autoPlay = true
-) {
-
-    if (!track) return;
-
-    // Stop previous audio.
-
-    audioPlayer.pause();
-
-    currentTrack = track;
-
-    currentPlaylistIndex = playlistIndex;
-
-    currentSongIndex = songIndex;
-
-
-    // Update mini player.
-
-    playerImage.src = track.image;
-
-    playerImage.alt = `${track.playlistName} artwork`;
-
-    playerTitle.textContent = track.name;
-
-    playerSubtitle.textContent =
-        `${track.playlistName} · ${track.subtitle}`;
-
-
-    // Save the selected track for Live Session.
-
-    saveSelectedTrack(track);
-
-
-    // Load the actual MP3 file.
-
-    audioPlayer.src = track.audio;
-
-    audioPlayer.load();
-
-
-    isPlaying = false;
-
-    playButton.textContent = "▶";
-
-
-    updateProgressUI();
-
-    updateCardStates();
-
-
-    if (autoPlay) {
-
-        playCurrentAudio();
-
-    } else {
-
-        showToast(`Selected: ${track.name}`);
-
-    }
-
-}
-
-
-// ======================================
-// 13. ACTUAL AUDIO PLAYBACK
-// ======================================
-
-function playCurrentAudio() {
-
-    if (!currentTrack || !currentTrack.audio) {
-
-        showToast("Please select a soundtrack first.");
-
-        return;
-    }
-
-    audioPlayer.play().catch(error => {
-
-        console.error("Audio playback error:", error);
-
-        showToast(
-            `Unable to play ${currentTrack.name}. Check the MP3 file.`
-        );
-
-    });
-
-}
-
-
-// ======================================
-// 14. PLAY / PAUSE
-// ======================================
-
-function togglePlayPause() {
-
-    if (!currentTrack) {
-
-        loadTrack(
-            playlists[0].tracks[0],
-            0,
-            0,
-            true
-        );
-
-        return;
-    }
-
-    if (audioPlayer.paused) {
-
-        playCurrentAudio();
-
-    } else {
-
-        audioPlayer.pause();
-
-    }
-
-}
-
-
-// ======================================
-// 15. NEXT TRACK
-// ======================================
-
-function playNextTrack() {
-
-    if (currentPlaylistIndex < 0) {
-
-        currentPlaylistIndex = 0;
-
-        currentSongIndex = 0;
-
-    }
-
-    const playlist = playlists[currentPlaylistIndex];
-
-    if (!playlist) return;
-
-    const nextIndex =
-        (currentSongIndex + 1) % playlist.tracks.length;
-
-    loadTrack(
-        playlist.tracks[nextIndex],
-        currentPlaylistIndex,
-        nextIndex,
-        true
-    );
-
-}
-
-
-// ======================================
-// 16. PREVIOUS TRACK
-// ======================================
-
-function playPreviousTrack() {
-
-    if (currentPlaylistIndex < 0) {
-
-        currentPlaylistIndex = 0;
-
-        currentSongIndex = 0;
-
-    }
-
-    const playlist = playlists[currentPlaylistIndex];
-
-    if (!playlist) return;
-
-
-    // Restart current track if it has played for more than 3 seconds.
-
-    if (audioPlayer.currentTime > 3) {
-
-        audioPlayer.currentTime = 0;
-
-        updateProgressUI();
-
-        return;
-
-    }
-
-
-    const previousIndex =
-        (
-            currentSongIndex - 1 + playlist.tracks.length
-        ) % playlist.tracks.length;
-
-    loadTrack(
-        playlist.tracks[previousIndex],
-        currentPlaylistIndex,
-        previousIndex,
-        true
-    );
-
-}
-
-
-// ======================================
-// 17. AUDIO EVENT LISTENERS
-// ======================================
-
-audioPlayer.addEventListener("play", () => {
-
-    isPlaying = true;
-
-    playButton.textContent = "Ⅱ";
-
-    updateCardStates();
-
-});
-
-
-audioPlayer.addEventListener("pause", () => {
-
-    isPlaying = false;
-
-    playButton.textContent = "▶";
-
-    updateCardStates();
-
-});
-
-
-audioPlayer.addEventListener(
-    "timeupdate",
-    updateProgressUI
-);
-
-
-audioPlayer.addEventListener(
-    "loadedmetadata",
-    updateProgressUI
-);
-
-
-audioPlayer.addEventListener(
-    "durationchange",
-    updateProgressUI
-);
-
-
-audioPlayer.addEventListener("ended", () => {
-
-    playNextTrack();
-
-});
-
-
-audioPlayer.addEventListener("error", () => {
-
-    if (!currentTrack) return;
-
-    isPlaying = false;
-
-    playButton.textContent = "▶";
-
-    updateCardStates();
-
-    showToast(
-        `Unable to load ${currentTrack.name}. Check the MP3 filename and location.`
-    );
-
-});
-
-
-// ======================================
-// 18. PLAYER BUTTONS
+// 12. PLAYER CONTROLS
 // ======================================
 
 playRecommendationBtn.addEventListener("click", () => {
 
     // Deep Focus uses Soft Focus track 01.
 
-    loadTrack(
+    musicHub.loadTrack(
         recommendedTrack,
         0,
         0,
         true
     );
 
+    showToast(`Now playing: ${recommendedTrack.name}`);
+
 });
 
 
-playButton.addEventListener(
-    "click",
-    togglePlayPause
-);
+playButton.addEventListener("click", () => {
+
+    musicHub.togglePlayPause();
+
+});
 
 
-previousButton.addEventListener(
-    "click",
-    playPreviousTrack
-);
+previousButton.addEventListener("click", () => {
+
+    musicHub.previousTrack(true);
+
+});
 
 
-nextButton.addEventListener(
-    "click",
-    playNextTrack
-);
+nextButton.addEventListener("click", () => {
+
+    musicHub.nextTrack(true);
+
+});
 
 
 // ======================================
-// 19. PROGRESS BAR
+// 13. PROGRESS BAR
 // ======================================
 
 progressTrack.addEventListener("click", event => {
 
+    const state = musicHub.getState();
+
     if (
-        !Number.isFinite(audioPlayer.duration) ||
-        audioPlayer.duration <= 0
+        !Number.isFinite(state.duration) ||
+        state.duration <= 0
     ) {
         return;
     }
@@ -871,27 +557,26 @@ progressTrack.addEventListener("click", event => {
         )
     );
 
-    audioPlayer.currentTime =
-        ratio * audioPlayer.duration;
-
-    updateProgressUI();
+    musicHub.seekRatio(ratio);
 
 });
 
 
 // ======================================
-// 20. VOLUME
+// 14. VOLUME
 // ======================================
 
 volumeControl.addEventListener("input", () => {
 
-    audioPlayer.volume = Math.max(
+    const vol = Math.max(
         0,
         Math.min(
             1,
             Number(volumeControl.value) / 100
         )
     );
+
+    musicHub.setVolume(vol);
 
     volumeControl.title =
         `Volume: ${volumeControl.value}%`;
@@ -900,7 +585,7 @@ volumeControl.addEventListener("input", () => {
 
 
 // ======================================
-// 21. FILTER AND SEARCH
+// 15. FILTER AND SEARCH
 // ======================================
 
 function filterMusic() {
@@ -979,7 +664,7 @@ searchInput.addEventListener("input", filterMusic);
 
 
 // ======================================
-// 22. FAVORITES
+// 16. FAVORITES
 // ======================================
 
 function renderFavorites() {
@@ -1050,59 +735,23 @@ function renderFavorites() {
 
 function toggleFavorite(index) {
 
-    const card = musicCards[index];
-
-    const favoriteButton = card
-        ? card.querySelector(".favorite-button")
-        : null;
-
     const playlist = playlists[index];
 
     if (!playlist) return;
 
+    const added = musicHub.toggleFavorite(index);
 
-    if (favorites.has(index)) {
-
-        favorites.delete(index);
-
-        if (favoriteButton) {
-
-            favoriteButton.classList.remove("favorited");
-
-            favoriteButton.textContent = "♡";
-
-        }
-
-        showToast(
-            `Removed ${playlist.name} from favorites.`
-        );
-
+    if (added) {
+        showToast(`Saved ${playlist.name} to favorites!`);
     } else {
-
-        favorites.add(index);
-
-        if (favoriteButton) {
-
-            favoriteButton.classList.add("favorited");
-
-            favoriteButton.textContent = "♥";
-
-        }
-
-        showToast(
-            `Saved ${playlist.name} to favorites!`
-        );
-
+        showToast(`Removed ${playlist.name} from favorites.`);
     }
-
-
-    renderFavorites();
 
 }
 
 
 // ======================================
-// 23. PLAYLIST CARD INTERACTIONS
+// 17. PLAYLIST CARD INTERACTIONS
 // ======================================
 
 musicCards.forEach((card, index) => {
@@ -1160,7 +809,7 @@ musicCards.forEach((card, index) => {
 
 
 // ======================================
-// 24. USER SESSION & THEME SYNC
+// 18. USER SESSION & THEME SYNC
 // ======================================
 
 function syncUserSession() {
@@ -1311,7 +960,7 @@ function syncUserSession() {
 
 
 // ======================================
-// 25. MOBILE SIDEBAR
+// 19. MOBILE SIDEBAR
 // ======================================
 
 const sidebar = document.getElementById("sidebar");
@@ -1347,7 +996,7 @@ if (menuToggle && sidebar) {
 
 
 // ======================================
-// 26. OTHER NAVIGATION
+// 20. OTHER NAVIGATION
 // ======================================
 
 document.querySelectorAll("[data-page]").forEach(link => {
@@ -1366,18 +1015,16 @@ document.querySelectorAll("[data-page]").forEach(link => {
 
 
 // ======================================
-// 27. INITIALIZATION
+// 21. INITIALIZATION
 // ======================================
 
 function initializeMusicPage() {
 
     syncUserSession();
 
-    updateProgressUI();
-
-    updateCardStates();
-
-    renderFavorites();
+    if (musicHub) {
+        unsubscribeMusicHub = musicHub.subscribe(syncFromMusicHub);
+    }
 
     filterMusic();
 
@@ -1387,11 +1034,13 @@ initializeMusicPage();
 
 
 // ======================================
-// 28. CLEANUP
+// 22. CLEANUP
 // ======================================
 
 window.addEventListener("beforeunload", () => {
 
-    audioPlayer.pause();
+    if (typeof unsubscribeMusicHub === "function") {
+        unsubscribeMusicHub();
+    }
 
 });

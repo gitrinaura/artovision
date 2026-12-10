@@ -1135,3 +1135,74 @@ body.settings-dark-preview .session-modal-actions .secondary-button {
     margin: 0;
     padding: 20px;
 }
+
+
+/* ==============================
+   MUSIC PLAYER CONTROLS
+============================== */
+
+.music-player-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.music-play-button,
+.music-next-button {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    background: var(--purple-soft);
+    color: var(--purple-dark);
+    font-size: 13px;
+    display: grid;
+    place-items: center;
+}
+
+.music-play-button {
+    background: var(--purple);
+    color: white;
+}
+
+.music-play-button:disabled,
+.music-next-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.music-progress-container {
+    flex: 1;
+    min-width: 0;
+}
+
+.music-progress-container input,
+.music-volume input {
+    width: 100%;
+    accent-color: var(--purple);
+    cursor: pointer;
+}
+
+.music-time {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+
+.music-volume {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 10px 0 12px;
+    color: var(--purple);
+    font-size: 13px;
+}
+
+.music-volume input {
+    max-width: 110px;
+}

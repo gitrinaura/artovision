@@ -85,12 +85,21 @@ def sync_music_tracks():
         return
 
     category_map = {
-        "calm-waves": "Ambient",
-        "dreamy-spaces": "Ambient",
-        "morning-breeze": "Ambient",
-        "soft-focus": "Ambient",
+        "soft-focus": "Focus",
         "lofi-study": "Focus",
+        "calm-waves": "Relax",
         "energy-boost": "Energize",
+        "dreamy-spaces": "Ambient",
+        "morning-breeze": "Relax",
+    }
+
+    playlist_name_map = {
+        "soft-focus": "Soft Focus",
+        "lofi-study": "Lo-fi Study",
+        "calm-waves": "Calm Waves",
+        "energy-boost": "Energy Boost",
+        "dreamy-spaces": "Dreamy Space",
+        "morning-breeze": "Morning Breeze",
     }
 
     audio_files = sorted(audio_dir.rglob("*.mp3"))
@@ -108,19 +117,34 @@ def sync_music_tracks():
 
             category = category_map.get(folder, "Ambient")
 
-            title = file.stem.replace("-", " ").replace("_", " ").title()
+            playlist_name = playlist_name_map.get(
+                folder,
+                folder.replace("-", " ").replace("_", " ").title()
+            )
+            track_number = file.stem.replace("-", " ").replace("_", " ").title()
+            title = f"{playlist_name} {track_number}"
 
             relative_path = file.relative_to(audio_dir).as_posix()
 
             audio_url = "/audio/" + quote(relative_path, safe="/")
 
-            # Cegah track yang sama masuk berulang kali
+            # Update jika track sudah ada agar kategori dan judul tetap sinkron
             existing = conn.execute(
                 "SELECT id FROM music_tracks WHERE audio_url = ?",
                 (audio_url,)
             ).fetchone()
 
             if existing:
+                conn.execute("""
+                    UPDATE music_tracks
+                    SET title = ?, category = ?, artist = ?
+                    WHERE id = ?
+                """, (
+                    title,
+                    category,
+                    "ARTOVISION Audio Library",
+                    existing["id"]
+                ))
                 continue
 
             conn.execute("""

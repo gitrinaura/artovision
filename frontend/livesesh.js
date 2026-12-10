@@ -388,8 +388,10 @@ async function startSession(title) {
         document.getElementById("focusDescription").textContent =
             "Camera is active. Eye tracking analysis is running.";
 
-        document.getElementById("musicStatus").innerHTML =
-            '<span class="pulse-dot"></span> Monitoring active';
+        if (!musicHub || !musicHub.getState().track) {
+            document.getElementById("musicStatus").innerHTML =
+                '<span class="pulse-dot"></span> Monitoring active';
+        }
 
         isStartingSession = false;
         closeSessionTitleModal();
@@ -471,8 +473,10 @@ function togglePause() {
                 "Session paused. Resume whenever you're ready.";
         }
 
-        document.getElementById("musicStatus").innerHTML =
-            '<span class="pulse-dot"></span> Session paused';
+        if (!musicHub || !musicHub.getState().track) {
+            document.getElementById("musicStatus").innerHTML =
+                '<span class="pulse-dot"></span> Session paused';
+        }
 
         showToast("Session paused.");
 
@@ -499,8 +503,10 @@ function togglePause() {
                 "Session in progress. Stay present and keep your pace.";
         }
 
-        document.getElementById("musicStatus").innerHTML =
-            '<span class="pulse-dot"></span> Monitoring active';
+        if (!musicHub || !musicHub.getState().track) {
+            document.getElementById("musicStatus").innerHTML =
+                '<span class="pulse-dot"></span> Monitoring active';
+        }
 
         showToast("Welcome back! Session resumed.");
 
@@ -592,9 +598,11 @@ async function endSession() {
     document.getElementById("eyeClosure").textContent = "--";
     document.getElementById("gazeDirection").textContent = "--";
 
-    // 6. Reset music status
-    document.getElementById("musicStatus").innerHTML =
-        '<span class="pulse-dot"></span> Waiting for session';
+    // 6. Reset music status only if no track is loaded
+    if (!musicHub || !musicHub.getState().track) {
+        document.getElementById("musicStatus").innerHTML =
+            '<span class="pulse-dot"></span> Waiting for session';
+    }
 
     // 7. Reset session information
     elapsedSeconds = 0;
@@ -885,6 +893,10 @@ window.addEventListener("beforeunload", () => {
     stopModelPolling();
     stopCameraStream();
 
+    if (typeof unsubscribeMusicHub === "function") {
+        unsubscribeMusicHub();
+    }
+
     if (sessionStarted) {
         if (navigator.sendBeacon) {
             navigator.sendBeacon(`${API_BASE_URL}/api/model/stop`);
@@ -897,3 +909,216 @@ window.addEventListener("beforeunload", () => {
     }
 
 });
+
+
+/* ==============================
+   LIVE SESSION MUSIC PLAYER
+============================== */
+
+const musicHub = window.artovisionMusicHub;
+
+const musicTitle = document.getElementById("musicTitle");
+const musicDescription = document.getElementById("musicDescription");
+const musicCategory = document.getElementById("musicCategory");
+const musicStatus = document.getElementById("musicStatus");
+
+const musicPlayButton = document.getElementById("musicPlayButton");
+const musicNextButton = document.getElementById("musicNextButton");
+const musicProgress = document.getElementById("musicProgress");
+const musicCurrentTime = document.getElementById("musicCurrentTime");
+const musicDuration = document.getElementById("musicDuration");
+const musicVolume = document.getElementById("musicVolume");
+
+let musicTracks = [];
+let unsubscribeMusicHub = null;
+
+
+// FORMAT TIME
+
+function formatMusicTime(seconds) {
+
+    if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+
+    return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+
+}
+
+
+// SYNC UI FROM SHARED MUSIC HUB
+
+function renderLiveMusicState(state, eventType) {
+
+    if (!state) return;
+
+    if (musicVolume && document.activeElement !== musicVolume) {
+        musicVolume.value = String(state.volume ?? 0.7);
+    }
+
+    if (!state.track) {
+        musicPlayButton.textContent = "▶";
+        musicProgress.value = 0;
+        musicCurrentTime.textContent = "00:00";
+        musicDuration.textContent = "00:00";
+        return;
+    }
+
+    const track = state.track;
+
+    musicTitle.textContent = track.name || "Focus Soundtrack";
+    musicCategory.textContent = (track.category || "MUSIC LIBRARY").toUpperCase();
+    musicDescription.textContent =
+        track.subtitle || track.playlistName || "ARTOVISION Audio Library";
+
+    musicPlayButton.disabled = false;
+    musicNextButton.disabled = false;
+    musicProgress.disabled = false;
+    musicPlayButton.textContent = state.isPlaying ? "Ⅱ" : "▶";
+
+    const duration = Number.isFinite(state.duration) ? state.duration : 0;
+    const current = Number.isFinite(state.currentTime) ? state.currentTime : 0;
+
+    musicCurrentTime.textContent = formatMusicTime(current);
+    musicDuration.textContent = formatMusicTime(duration);
+
+    if (document.activeElement !== musicProgress) {
+        musicProgress.value = duration > 0 ? (current / duration) * 100 : 0;
+    }
+
+    if (eventType === "error" && state.errorMessage) {
+        musicStatus.textContent = "Unable to play this track.";
+    } else if (state.isPlaying) {
+        musicStatus.innerHTML =
+            '<span class="pulse-dot"></span> Now playing';
+    } else if (current > 0) {
+        musicStatus.innerHTML =
+            '<span class="pulse-dot"></span> Music paused';
+    } else {
+        musicStatus.innerHTML =
+            '<span class="pulse-dot"></span> Track selected';
+    }
+
+}
+
+
+// LOAD TRACKS FROM BACKEND
+
+async function loadMusicLibrary() {
+
+    try {
+
+        const response = await fetch(`${API_BASE_URL}/api/music`);
+
+        if (!response.ok) {
+            throw new Error("Unable to load music library.");
+        }
+
+        const result = await response.json();
+        const rawItems = result.items || [];
+
+        musicTracks = rawItems.map(item => {
+            const matched = musicHub ? musicHub.findMatchingTrack(item) : null;
+            if (matched) return matched;
+
+            return {
+                id: `track-${item.id}`,
+                name: item.title,
+                playlistName: item.artist || "ARTOVISION Audio Library",
+                category: item.category || "Ambient",
+                subtitle: item.artist || "ARTOVISION Audio Library",
+                audio: `${API_BASE_URL}${item.audio_url}`,
+                playlistIndex: 0,
+                songIndex: 0
+            };
+        });
+
+    } catch (error) {
+
+        console.error("Music loading error:", error);
+        musicTracks = musicHub ? [...musicHub.allTracks] : [];
+
+    }
+
+    if (musicTracks.length === 0) {
+        musicStatus.textContent = "No music available.";
+        return;
+    }
+
+    musicPlayButton.disabled = false;
+    musicNextButton.disabled = false;
+    musicProgress.disabled = false;
+
+    if (musicHub) {
+        const currentState = musicHub.getState();
+        if (!currentState.track) {
+            const first = musicTracks[0];
+            musicHub.loadTrack(
+                first,
+                first.playlistIndex ?? 0,
+                first.songIndex ?? 0,
+                false
+            );
+        } else {
+            renderLiveMusicState(currentState, "init");
+        }
+    }
+
+}
+
+
+// PLAYER EVENTS
+
+musicPlayButton.addEventListener("click", () => {
+
+    if (!musicHub) return;
+
+    if (!musicHub.getState().track && musicTracks.length > 0) {
+        const first = musicTracks[0];
+        musicHub.loadTrack(
+            first,
+            first.playlistIndex ?? 0,
+            first.songIndex ?? 0,
+            true
+        );
+        return;
+    }
+
+    musicHub.togglePlayPause();
+
+});
+
+musicNextButton.addEventListener("click", () => {
+
+    if (!musicHub) return;
+
+    const wasPlaying = musicHub.getState().isPlaying;
+    musicHub.nextTrack(wasPlaying);
+
+});
+
+musicProgress.addEventListener("input", () => {
+
+    if (!musicHub) return;
+
+    musicHub.seekRatio(Number(musicProgress.value) / 100);
+
+});
+
+musicVolume.addEventListener("input", () => {
+
+    if (!musicHub) return;
+
+    musicHub.setVolume(Number(musicVolume.value));
+
+});
+
+
+// INITIALIZE MUSIC
+
+if (musicHub) {
+    unsubscribeMusicHub = musicHub.subscribe(renderLiveMusicState);
+}
+
+loadMusicLibrary();
