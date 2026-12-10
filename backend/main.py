@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 import asyncio
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from urllib.parse import quote
 
 import subprocess
 import sys
@@ -75,6 +76,67 @@ def db():
     conn.row_factory = sqlite3.Row
     return conn
 
+
+def sync_music_tracks():
+    audio_dir = Path(__file__).resolve().parent / "audio"
+
+    if not audio_dir.exists():
+        print("Audio directory not found.")
+        return
+
+    category_map = {
+        "calm-waves": "Ambient",
+        "dreamy-spaces": "Ambient",
+        "morning-breeze": "Ambient",
+        "soft-focus": "Ambient",
+        "lofi-study": "Focus",
+        "energy-boost": "Energize",
+    }
+
+    audio_files = sorted(audio_dir.rglob("*.mp3"))
+
+    with db() as conn:
+
+        # Hapus sample track bawaan
+        conn.execute("""
+            DELETE FROM music_tracks
+            WHERE artist = 'ARTOVISION Sample'
+        """)
+
+        for file in audio_files:
+            folder = file.parent.name
+
+            category = category_map.get(folder, "Ambient")
+
+            title = file.stem.replace("-", " ").replace("_", " ").title()
+
+            relative_path = file.relative_to(audio_dir).as_posix()
+
+            audio_url = "/audio/" + quote(relative_path, safe="/")
+
+            # Cegah track yang sama masuk berulang kali
+            existing = conn.execute(
+                "SELECT id FROM music_tracks WHERE audio_url = ?",
+                (audio_url,)
+            ).fetchone()
+
+            if existing:
+                continue
+
+            conn.execute("""
+                INSERT INTO music_tracks
+                (title, artist, category, audio_url, is_active)
+                VALUES (?, ?, ?, ?, 1)
+            """, (
+                title,
+                "ARTOVISION Audio Library",
+                category,
+                audio_url
+            ))
+
+    print(f"{len(audio_files)} audio files found.")
+
+
 def init_db():
     with db() as conn:
         conn.execute("""CREATE TABLE IF NOT EXISTS music_tracks (
@@ -107,19 +169,8 @@ def init_db():
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(session_id) REFERENCES sessions(id)
         )""")
-        count = conn.execute("SELECT COUNT(*) AS n FROM music_tracks").fetchone()["n"]
-        if count == 0:
-            conn.executemany("""INSERT INTO music_tracks
-                (title, artist, category, duration_seconds)
-                VALUES (?, ?, ?, ?)""", [
-                ("Quiet Focus", "ARTOVISION Sample", "Focus", 210),
-                ("Deep Work", "ARTOVISION Sample", "Focus", 185),
-                ("Soft Ambient", "ARTOVISION Sample", "Ambient", 240),
-                ("Calm Space", "ARTOVISION Sample", "Relax", 195),
-                ("Gentle Reset", "ARTOVISION Sample", "Relax", 225),
-                ("Wake Up", "ARTOVISION Sample", "Energize", 180),
-                ("Light Energy", "ARTOVISION Sample", "Energize", 200),
-            ])
+
+    sync_music_tracks()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
