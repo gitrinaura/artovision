@@ -143,12 +143,12 @@ app.add_middleware(
 )
 
 # MUSIC DIRECTORY
-MUSIC_DIR = Path(__file__).resolve().parent / "music"
+MUSIC_DIR = Path(__file__).resolve().parent / "audio"
 
 app.mount(
-    "/music",
+    "/audio",
     StaticFiles(directory=MUSIC_DIR),
-    name="music"
+    name="audio"
 )
 
 class DetectionInput(BaseModel):
