@@ -1206,3 +1206,12 @@ body.settings-dark-preview .session-modal-actions .secondary-button {
 .music-volume input {
     max-width: 110px;
 }
+
+body.settings-dark-preview .eye-metric {
+    background: var(--purple-soft);
+    border-color: var(--line);
+}
+
+body.settings-dark-preview .eye-metric strong {
+    color: var(--ink);
+}

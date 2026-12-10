@@ -695,7 +695,7 @@ html.music-embed-mode .player-volume {
 }
 
 .queue-container {
-    background: white;
+    background: var(--white);
     border: 1px solid var(--line);
     border-radius: 15px;
     padding: 18px;
@@ -891,7 +891,7 @@ html.music-embed-mode .player-volume {
 
 .queue-add-button {
     border: 1px solid var(--purple);
-    background: white;
+    background: var(--white);
     color: var(--purple-dark);
     border-radius: 8px;
     padding: 7px 10px;
@@ -904,4 +904,18 @@ html.music-embed-mode .player-volume {
 
 .queue-add-button:hover {
     background: var(--purple-soft);
+}
+
+body.settings-dark-preview .queue-item:hover {
+    background: var(--purple-soft);
+}
+
+body.settings-dark-preview .queue-header .text-button,
+body.settings-dark-preview .queue-item-badge,
+body.settings-dark-preview .queue-add-button {
+    color: #d6c8f2;
+}
+
+body.settings-dark-preview .toggle-slider {
+    background: #3a3252;
 }

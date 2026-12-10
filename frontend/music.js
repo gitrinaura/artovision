@@ -211,17 +211,37 @@ function updateCardStates() {
 // MUSIC QUEUE
 // ======================================
 
+let lastQueueRenderKey = "";
+
 function renderQueue(state) {
 
     if (!queueList || !state) return;
 
-    queueList.innerHTML = "";
-
     const manualQueue = state.queue || [];
     const adaptiveTrack = state.adaptiveTrack;
 
+    // Sync adaptive toggle
+    if (adaptiveQueueToggle) {
+        adaptiveQueueToggle.checked = Boolean(state.adaptiveEnabled);
+    }
+
+    const queueRenderKey = JSON.stringify({
+        manual: manualQueue.map(item => item.queueId),
+        adaptive: state.adaptiveEnabled && adaptiveTrack
+            ? adaptiveTrack.queueId
+            : null,
+        adaptiveEnabled: Boolean(state.adaptiveEnabled)
+    });
+
+    if (queueRenderKey === lastQueueRenderKey) {
+        return;
+    }
+
+    lastQueueRenderKey = queueRenderKey;
+    queueList.innerHTML = "";
+
     // Empty queue
-    if (manualQueue.length === 0 && !adaptiveTrack) {
+    if (manualQueue.length === 0 && (!adaptiveTrack || !state.adaptiveEnabled)) {
 
         queueList.innerHTML = `
             <div class="queue-empty">
@@ -319,11 +339,6 @@ function renderQueue(state) {
         row.append(image, info, removeButton);
         queueList.appendChild(row);
 
-    }
-
-    // Sync adaptive toggle
-    if (adaptiveQueueToggle) {
-        adaptiveQueueToggle.checked = Boolean(state.adaptiveEnabled);
     }
 
 }

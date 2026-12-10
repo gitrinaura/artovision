@@ -134,7 +134,6 @@ let candidateAttentionStatus = null;
 let candidateStatusSince = 0;
 
 let lastAdaptiveRecommendationAt = 0;
-let lastAdaptiveStatus = null;
 
 let isFetchingAdaptiveRecommendation = false;
 
@@ -403,7 +402,6 @@ async function startSession(title) {
         candidateStatusSince = 0;
 
         lastAdaptiveRecommendationAt = 0;
-        lastAdaptiveStatus = null;
 
         startModelPolling();
 
@@ -625,7 +623,6 @@ async function endSession() {
     candidateAttentionStatus = null;
     candidateStatusSince = 0;
 
-    lastAdaptiveStatus = null;
     isFetchingAdaptiveRecommendation = false;
 
     updateSessionStatus("inactive");
@@ -637,7 +634,9 @@ async function endSession() {
     pauseBtn.textContent = "Ⅱ Pause";
 
     // 4. Reset focus status
-    document.getElementById("focusPercentage").textContent = "--";
+    if (focusPercentage) {
+        focusPercentage.textContent = "--";
+    }
 
     document.getElementById("focusBadge").textContent = "Completed";
 
@@ -724,8 +723,15 @@ async function processAdaptiveMusic(status) {
         return;
     }
 
+    // Do not create another recommendation while one is pending
+    // or an adaptive track is currently playing.
+    if (hubState.adaptiveTrack || hubState.adaptivePlaying) {
+        return;
+    }
+
     // Normalize eye tracking status.
     const statusMap = {
+        "Focus": "Focused",
         "Focused": "Focused",
         "On-screen": "Focused",
 
@@ -736,6 +742,13 @@ async function processAdaptiveMusic(status) {
     };
 
     const normalizedStatus = statusMap[status];
+
+    // No adaptive recommendation is needed when the user is focused.
+    if (normalizedStatus === "Focused") {
+        candidateAttentionStatus = null;
+        candidateStatusSince = 0;
+        return;
+    }
 
     if (!normalizedStatus) {
         candidateAttentionStatus = null;
@@ -760,10 +773,7 @@ async function processAdaptiveMusic(status) {
         return;
     }
 
-    // Avoid recommending the same status repeatedly.
-    if (lastAdaptiveStatus === normalizedStatus) {
-        return;
-    }
+
 
     // Apply a 45-second cooldown.
     const cooldownElapsed =
@@ -783,7 +793,6 @@ async function processAdaptiveMusic(status) {
 
         // Map attention status to music category.
         const categoryMap = {
-            "Focused": "Ambient",
             "Distracted": "Focus",
             "Drowsy": "Energize"
         };
@@ -833,7 +842,6 @@ async function processAdaptiveMusic(status) {
         if (added) {
 
             lastAdaptiveRecommendationAt = Date.now();
-            lastAdaptiveStatus = normalizedStatus;
 
             const musicStatus =
                 document.getElementById("musicStatus");
@@ -1159,7 +1167,7 @@ window.addEventListener("beforeunload", () => {
    LIVE SESSION MUSIC PLAYER
 ============================== */
 
-const musicHub = window.artovisionMusicHub;
+const musicHub = getMusicHub();
 
 const musicTitle = document.getElementById("musicTitle");
 const musicDescription = document.getElementById("musicDescription");
@@ -1233,6 +1241,14 @@ function renderLiveMusicState(state, eventType) {
 
     if (eventType === "error" && state.errorMessage) {
         musicStatus.textContent = "Unable to play this track.";
+    } else if (state.waitingForAdaptive) {
+        musicStatus.innerHTML =
+            '<span class="pulse-dot"></span> Waiting for adaptive pick';
+    } else if (state.adaptiveTrack && state.adaptiveEnabled) {
+        const adaptiveCategory =
+            state.adaptiveTrack.track?.category || "Recommended";
+        musicStatus.innerHTML =
+            `<span class="pulse-dot"></span> Adaptive Pick: ${adaptiveCategory}`;
     } else if (state.isPlaying) {
         musicStatus.innerHTML =
             '<span class="pulse-dot"></span> Now playing';
