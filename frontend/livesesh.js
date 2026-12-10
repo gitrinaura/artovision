@@ -55,6 +55,34 @@ let currentSessionTitle = "";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
+
+function getMusicHub() {
+
+    let currentWindow = window;
+
+    while (currentWindow) {
+
+        try {
+            if (currentWindow.artovisionMusicHub) {
+                return currentWindow.artovisionMusicHub;
+            }
+
+            if (currentWindow.parent === currentWindow) {
+                break;
+            }
+
+            currentWindow = currentWindow.parent;
+
+        } catch (error) {
+            break;
+        }
+
+    }
+
+    return null;
+}
+
+
 async function startModelProcess() {
     const response = await fetch(
         `${API_BASE_URL}/api/model/start`,
@@ -97,6 +125,21 @@ async function stopModelProcess() {
 let modelPollingInterval = null;
 
 let activeSessionId = null;
+
+// ==============================
+// ADAPTIVE MUSIC RECOMMENDATION
+// ==============================
+
+let candidateAttentionStatus = null;
+let candidateStatusSince = 0;
+
+let lastAdaptiveRecommendationAt = 0;
+let lastAdaptiveStatus = null;
+
+let isFetchingAdaptiveRecommendation = false;
+
+const STABLE_STATUS_MS = 10000;
+const ADAPTIVE_COOLDOWN_MS = 45000;
 
 // ==============================
 // NOTIFICATION
@@ -356,6 +399,12 @@ async function startSession(title) {
         sessionStarted = true;
         sessionPaused = false;
 
+        candidateAttentionStatus = null;
+        candidateStatusSince = 0;
+
+        lastAdaptiveRecommendationAt = 0;
+        lastAdaptiveStatus = null;
+
         startModelPolling();
 
         elapsedSeconds = 0;
@@ -573,6 +622,12 @@ async function endSession() {
     sessionStarted = false;
     sessionPaused = false;
 
+    candidateAttentionStatus = null;
+    candidateStatusSince = 0;
+
+    lastAdaptiveStatus = null;
+    isFetchingAdaptiveRecommendation = false;
+
     updateSessionStatus("inactive");
 
     startBtn.disabled = false;
@@ -649,6 +704,168 @@ async function fetchLatestModelOutput() {
     }
 }
 
+
+// ==============================
+// ADAPTIVE MUSIC RECOMMENDATION
+// ==============================
+
+async function processAdaptiveMusic(status) {
+
+    const musicHub = getMusicHub();
+
+    if (!musicHub) {
+        return;
+    }
+
+    // Check whether Adaptive Queue is enabled.
+    const hubState = musicHub.getState();
+
+    if (!hubState.adaptiveEnabled) {
+        return;
+    }
+
+    // Normalize eye tracking status.
+    const statusMap = {
+        "Focused": "Focused",
+        "On-screen": "Focused",
+
+        "Distracted": "Distracted",
+        "Away": "Distracted",
+
+        "Drowsy": "Drowsy"
+    };
+
+    const normalizedStatus = statusMap[status];
+
+    if (!normalizedStatus) {
+        candidateAttentionStatus = null;
+        candidateStatusSince = 0;
+        return;
+    }
+
+    // Start monitoring a new status.
+    if (candidateAttentionStatus !== normalizedStatus) {
+
+        candidateAttentionStatus = normalizedStatus;
+        candidateStatusSince = Date.now();
+
+        return;
+    }
+
+    // Wait until the status has remained stable for 10 seconds.
+    const stableDuration =
+        Date.now() - candidateStatusSince;
+
+    if (stableDuration < STABLE_STATUS_MS) {
+        return;
+    }
+
+    // Avoid recommending the same status repeatedly.
+    if (lastAdaptiveStatus === normalizedStatus) {
+        return;
+    }
+
+    // Apply a 45-second cooldown.
+    const cooldownElapsed =
+        Date.now() - lastAdaptiveRecommendationAt;
+
+    if (cooldownElapsed < ADAPTIVE_COOLDOWN_MS) {
+        return;
+    }
+
+    if (isFetchingAdaptiveRecommendation) {
+        return;
+    }
+
+    isFetchingAdaptiveRecommendation = true;
+
+    try {
+
+        // Map attention status to music category.
+        const categoryMap = {
+            "Focused": "Ambient",
+            "Distracted": "Focus",
+            "Drowsy": "Energize"
+        };
+
+        const category = categoryMap[normalizedStatus];
+
+        // Get available tracks from backend.
+        const response = await fetch(
+            `${API_BASE_URL}/api/music?category=${encodeURIComponent(category)}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to fetch recommended music.");
+        }
+
+        const result = await response.json();
+
+        if (!result.items || result.items.length === 0) {
+            return;
+        }
+
+        // Select one random track.
+        const randomIndex = Math.floor(
+            Math.random() * result.items.length
+        );
+
+        const selectedTrack = result.items[randomIndex];
+
+        // Match backend track with the existing Music Hub track.
+        const matchedTrack = musicHub.findMatchingTrack({
+            audio: `${API_BASE_URL}${selectedTrack.audio_url}`
+        });
+
+        if (!matchedTrack) {
+            console.error(
+                "Track not found in Music Hub:",
+                selectedTrack
+            );
+            return;
+        }
+
+        // Add recommendation to Adaptive Queue.
+        const added = musicHub.setAdaptiveRecommendation(
+            matchedTrack
+        );
+
+        if (added) {
+
+            lastAdaptiveRecommendationAt = Date.now();
+            lastAdaptiveStatus = normalizedStatus;
+
+            const musicStatus =
+                document.getElementById("musicStatus");
+
+            if (musicStatus) {
+                musicStatus.innerHTML =
+                    `<span class="pulse-dot"></span> Adaptive Pick: ${category}`;
+            }
+
+            console.log(
+                "Adaptive recommendation:",
+                selectedTrack
+            );
+
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Adaptive recommendation error:",
+            error
+        );
+
+    } finally {
+
+        isFetchingAdaptiveRecommendation = false;
+
+    }
+
+}
+
+
 function updateEyeTrackingUI(data) {
 
     if (!data) return;
@@ -658,8 +875,13 @@ function updateEyeTrackingUI(data) {
 
     // FACE DETECTION
     if (!data.face_detected) {
+
+        candidateAttentionStatus = null;
+        candidateStatusSince = 0;
+
         if (focusBadge) focusBadge.textContent = "No Face";
         if (focusTitle) focusTitle.textContent = "Face Not Detected";
+
         if (focusDescription) {
             focusDescription.textContent =
                 "Please position your face in front of the camera.";
@@ -669,13 +891,35 @@ function updateEyeTrackingUI(data) {
     }
 
     // ATTENTION STATUS
-    const status = data.attention_status;
+    const status = data.attention_status || "Monitoring";
 
-    if (focusBadge) focusBadge.textContent = status;
-    if (focusTitle) focusTitle.textContent = status;
+    processAdaptiveMusic(status);
+
+    const statusMap = {
+        "Focus": "Focused",
+        "Focused": "Focused",
+        "On-screen": "Focused",
+        "Distracted": "Distracted",
+        "Away": "Distracted",
+        "Drowsy": "Drowsy"
+    };
+
+    const displayStatus = statusMap[status] || status;
+
+    if (focusBadge) {
+        focusBadge.textContent = displayStatus;
+    }
+
+    if (focusTitle) {
+        focusTitle.textContent = displayStatus;
+    }
 
     if (focusDescription) {
-        if (status === "Focused" || status === "On-screen") {
+        if (
+            status === "Focused" ||
+            status === "Focus" ||
+            status === "On-screen"
+        ) {
             focusDescription.textContent =
                 "Your gaze and eye activity indicate an attentive state.";
         } else if (status === "Distracted" || status === "Away") {
