@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 import asyncio
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 import subprocess
 import sys
@@ -139,6 +140,15 @@ app.add_middleware(
         "http://127.0.0.1:8000", "http://localhost:8000",
     ],
     allow_credentials=True, allow_methods=["*"], allow_headers=["*"],
+)
+
+# MUSIC DIRECTORY
+MUSIC_DIR = Path(__file__).resolve().parent / "music"
+
+app.mount(
+    "/music",
+    StaticFiles(directory=MUSIC_DIR),
+    name="music"
 )
 
 class DetectionInput(BaseModel):
