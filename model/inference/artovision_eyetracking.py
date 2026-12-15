@@ -18,6 +18,7 @@ Press Q or ESC to quit.
 """
 
 
+from collections import Counter
 from pathlib import Path
 import queue
 import signal
@@ -196,6 +197,34 @@ def _send_video_frame(session, frame_bytes):
         pass
 
 
+def aggregate_model_outputs(outputs):
+    """
+    Pick the dominant attention_status over the recent window while keeping
+    the corresponding latest frame metrics intact.
+    """
+    if not outputs:
+        return None
+    if len(outputs) == 1:
+        return outputs[0]
+
+    statuses = [item["attention_status"] for item in outputs]
+    drowsy_count = statuses.count("Drowsy")
+    if drowsy_count >= max(2, int(len(statuses) * 0.25)):
+        winning_status = "Drowsy"
+    else:
+        counts = Counter(statuses)
+        top_count = max(counts.values())
+        winning_status = next(
+            status for status in reversed(statuses) if counts[status] == top_count
+        )
+
+    for item in reversed(outputs):
+        if item["attention_status"] == winning_status:
+            return item
+
+    return outputs[-1]
+
+
 def main():
     signal.signal(signal.SIGINT, handle_stop_signal)
     signal.signal(signal.SIGTERM, handle_stop_signal)
@@ -242,6 +271,9 @@ def main():
     last_send_time = 0
     last_frame_send_time = 0
     FRAME_SEND_INTERVAL = 1 / 15  # Target 15 FPS
+    FACE_LOST_GRACE_SECONDS = 0.4
+    face_lost_since = None
+    recent_outputs = []
 
     try:
         while True:
@@ -270,6 +302,7 @@ def main():
             landmark_count = 0
 
             if face_detected:
+                face_lost_since = None
                 landmarks = result.face_landmarks[0]
                 landmark_count = len(landmarks)
 
@@ -299,27 +332,43 @@ def main():
                     gaze_features=gaze_features,
                     attention_status=attention_status
                 )
+                recent_outputs.append(model_output)
 
                # draw_face_landmarks(frame, smoothed_landmarks)
 
             else:
-                processor.reset()
-                eye_extractor.reset()
-                eye_features = None
-                gaze_features = None
-                attention_analyzer.reset()
-                attention_status = "Uncertain"
-                model_output = output_formatter.build_output(
-                    face_detected=False,
-                    fps=fps,
-                    attention_status="Uncertain"
-                )
+                now_mono = time.monotonic()
+                if face_lost_since is None:
+                    face_lost_since = now_mono
 
-            # Send model output to FastAPI once per second (non-blocking)
+                if now_mono - face_lost_since < FACE_LOST_GRACE_SECONDS:
+                    model_output = recent_outputs[-1] if recent_outputs else output_formatter.build_output(
+                        face_detected=False,
+                        fps=fps,
+                        attention_status="Uncertain"
+                    )
+                else:
+                    processor.reset()
+                    eye_extractor.reset()
+                    gaze_estimator.reset()
+                    eye_features = None
+                    gaze_features = None
+                    attention_analyzer.reset()
+                    attention_status = "Uncertain"
+                    model_output = output_formatter.build_output(
+                        face_detected=False,
+                        fps=fps,
+                        attention_status="Uncertain"
+                    )
+                    recent_outputs.append(model_output)
+
+            # Send stabilized model output to FastAPI once per second (non-blocking)
             current_time = time.time()
 
             if current_time - last_send_time >= 1.0:
-                output_poster.submit(model_output)
+                aggregated_output = aggregate_model_outputs(recent_outputs) or model_output
+                output_poster.submit(aggregated_output)
+                recent_outputs.clear()
                 last_send_time = current_time
 
             # Print model output once per second

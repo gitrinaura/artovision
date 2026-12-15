@@ -6,11 +6,13 @@ class AttentionAnalyzer:
         self,
         away_duration=2.0,
         perclos_drowsy_threshold=0.40,
-        center_recovery_grace=0.35
+        center_recovery_grace=0.35,
+        blink_hold_duration=0.45
     ):
         self.away_duration = away_duration
         self.perclos_drowsy_threshold = perclos_drowsy_threshold
         self.center_recovery_grace = center_recovery_grace
+        self.blink_hold_duration = blink_hold_duration
 
         self.away_start_time = None
         self.center_since = None
@@ -37,8 +39,15 @@ class AttentionAnalyzer:
             self.current_status = "Drowsy"
             return self.current_status
 
-        # Brief closed eyes (normal blink) are not sufficient to determine attention
+        # Hold current status during brief normal blinks so UI does not flicker
         if eye_features["eye_closed"]:
+            closed_duration = float(eye_features.get("closed_duration") or 0.0)
+            if (
+                closed_duration < self.blink_hold_duration
+                and self.current_status in ("On-screen", "Away")
+            ):
+                return self.current_status
+
             self.away_start_time = None
             self.center_since = None
             self.current_status = "Uncertain"
