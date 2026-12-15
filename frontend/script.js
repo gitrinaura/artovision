@@ -153,6 +153,73 @@ function setupDashboard() {
 
 setupDashboard();
 
+// Sync dashboard overview stats with saved (logged-in) sessions + baseline
+async function syncDashboardStats() {
+    if (!isLoggedIn || !currentUser?.nickname) return;
+
+    const statsSection = document.getElementById("statsSection");
+    if (!statsSection) return;
+
+    const cards = statsSection.querySelectorAll(".stat-card");
+    if (cards.length < 2) return;
+
+    try {
+        const response = await fetch(
+            `http://127.0.0.1:8000/api/sessions?user_id=${encodeURIComponent(currentUser.nickname)}`
+        );
+        if (!response.ok) return;
+
+        const result = await response.json();
+        const savedItems = result.items || [];
+        if (savedItems.length === 0) return;
+
+        // Baseline overview stats shown on dashboard (6 sessions, 4h 15m, 86%)
+        const baseCount = 6;
+        const baseMinutes = 4 * 60 + 15;
+        const baseFocus = 86;
+
+        const addedMinutes = savedItems.reduce(
+            (sum, item) => sum + Math.max(1, Number(item.duration_minutes) || 1),
+            0
+        );
+        const savedAvgFocus =
+            savedItems.reduce(
+                (sum, item) => sum + (Number.isFinite(item.focused_pct) ? item.focused_pct : 100),
+                0
+            ) / savedItems.length;
+
+        const totalCount = baseCount + savedItems.length;
+        const totalMinutes = baseMinutes + addedMinutes;
+        const avgFocus = Math.round(
+            (baseFocus * baseCount + savedAvgFocus * savedItems.length) / totalCount
+        );
+
+        const attentionValue = cards[0].querySelector(".stat-value");
+        const attentionBar = cards[0].querySelector(".progress-fill");
+        if (attentionValue) {
+            attentionValue.innerHTML = `${avgFocus}<span>%</span>`;
+        }
+        if (attentionBar) {
+            attentionBar.style.width = `${avgFocus}%`;
+        }
+
+        const totalHours = Math.floor(totalMinutes / 60);
+        const remMinutes = totalMinutes % 60;
+        const focusTimeValue = cards[1].querySelector(".stat-value");
+        const focusTimeFoot = cards[1].querySelector(".stat-foot");
+        if (focusTimeValue) {
+            focusTimeValue.innerHTML = `${totalHours}h ${remMinutes}<span>m</span>`;
+        }
+        if (focusTimeFoot) {
+            focusTimeFoot.textContent = `Across ${totalCount} sessions this week`;
+        }
+    } catch (error) {
+        // Keep baseline stats if backend is unavailable
+    }
+}
+
+syncDashboardStats();
+
 // Apply saved dark mode preference
 try {
     const savedSettings = JSON.parse(localStorage.getItem("artovisionSettings"));

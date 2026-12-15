@@ -2,9 +2,11 @@
 // ARTOVISION - FOCUS ANALYTICS
 // ======================================
 
-// DUMMY DATA
+const API_BASE_URL = "http://127.0.0.1:8000";
 
-const analyticsData = {
+// DUMMY DATA (Baseline)
+
+const baseAnalyticsData = {
     week: {
         studyTime: "18h 45m",
         averageFocus: "82%",
@@ -95,6 +97,137 @@ const analyticsData = {
         ]
     }
 };
+
+let analyticsData = cloneAnalyticsData(baseAnalyticsData);
+let currentPeriod = "week";
+
+function cloneAnalyticsData(source) {
+    return JSON.parse(JSON.stringify(source));
+}
+
+function parseDurationTextToMinutes(text) {
+    const hoursMatch = String(text || "").match(/(\d+)\s*h/i);
+    const minsMatch = String(text || "").match(/(\d+)\s*m/i);
+    const hours = hoursMatch ? Number(hoursMatch[1]) : 0;
+    const mins = minsMatch ? Number(minsMatch[1]) : 0;
+    return hours * 60 + mins;
+}
+
+function formatMinutesLabel(totalMinutes) {
+    const rounded = Math.max(0, Math.round(totalMinutes));
+    const hours = Math.floor(rounded / 60);
+    const mins = rounded % 60;
+    if (hours > 0) {
+        return `${hours}h ${mins}m`;
+    }
+    return `${mins} min`;
+}
+
+function formatSessionDateLabel(isoString) {
+    const date = isoString ? new Date(isoString) : new Date();
+    const now = new Date();
+    const timePart = date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit"
+    });
+
+    const isSameDay =
+        date.getFullYear() === now.getFullYear() &&
+        date.getMonth() === now.getMonth() &&
+        date.getDate() === now.getDate();
+
+    if (isSameDay) {
+        return `Today · ${timePart}`;
+    }
+
+    const dayPart = date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric"
+    });
+    return `${dayPart} · ${timePart}`;
+}
+
+function buildMergedPeriodData(basePeriod, savedItems, maxRecentRows) {
+    const merged = cloneAnalyticsData(basePeriod);
+    if (!savedItems || savedItems.length === 0) {
+        return merged;
+    }
+
+    const baseCount = Number(basePeriod.sessionsCompleted) || 1;
+    const baseTotalMinutes = parseDurationTextToMinutes(basePeriod.studyTime);
+    const baseAvgFocus = parseFloat(basePeriod.averageFocus) || 80;
+    const baseLongestMinutes = parseDurationTextToMinutes(basePeriod.longestSession);
+
+    const addedMinutes = savedItems.reduce(
+        (sum, item) => sum + Math.max(1, Number(item.duration_minutes) || 1),
+        0
+    );
+    const savedAvgFocus =
+        savedItems.reduce(
+            (sum, item) => sum + (Number.isFinite(item.focused_pct) ? item.focused_pct : 100),
+            0
+        ) / savedItems.length;
+
+    const totalCount = baseCount + savedItems.length;
+    const combinedAvgFocus = Math.round(
+        (baseAvgFocus * baseCount + savedAvgFocus * savedItems.length) / totalCount
+    );
+    const maxSavedMinutes = Math.max(
+        ...savedItems.map(item => Math.max(1, Number(item.duration_minutes) || 1))
+    );
+
+    merged.studyTime = formatMinutesLabel(baseTotalMinutes + addedMinutes);
+    merged.averageFocus = `${combinedAvgFocus}%`;
+    merged.sessionsCompleted = String(totalCount);
+    merged.longestSession = formatMinutesLabel(
+        Math.max(baseLongestMinutes, maxSavedMinutes)
+    );
+
+    // Blend breakdown percentages
+    const savedFocused =
+        savedItems.reduce((s, item) => s + (item.focused_pct ?? 100), 0) / savedItems.length;
+    const savedDistracted =
+        savedItems.reduce((s, item) => s + (item.distracted_pct ?? 0), 0) / savedItems.length;
+    const [bFocus, bDistract] = basePeriod.breakdown;
+    const nextFocus = Math.round((bFocus * baseCount + savedFocused * savedItems.length) / totalCount);
+    const nextDistract = Math.round(
+        (bDistract * baseCount + savedDistracted * savedItems.length) / totalCount
+    );
+    const nextLow = Math.max(0, 100 - nextFocus - nextDistract);
+    merged.breakdown = [nextFocus, nextDistract, nextLow];
+
+    // Add real sessions to weekday distribution and focus bars
+    savedItems.forEach(item => {
+        const dt = item.started_at ? new Date(item.started_at) : new Date();
+        const weekdayIndex = (dt.getDay() + 6) % 7; // Mon=0 .. Sun=6
+        const hours = Math.max(0.1, (Number(item.duration_minutes) || 1) / 60);
+        merged.studyHours[weekdayIndex] = Number(
+            (merged.studyHours[weekdayIndex] + hours).toFixed(1)
+        );
+
+        const focusTargetIdx =
+            merged.focus.length === 7 ? weekdayIndex : merged.focus.length - 1;
+        const itemFocus = Number.isFinite(item.focused_pct) ? item.focused_pct : 100;
+        merged.focus[focusTargetIdx] = Math.round(
+            (merged.focus[focusTargetIdx] + itemFocus) / 2
+        );
+    });
+
+    const recentReal = savedItems.map(item => ({
+        name: item.session_title || "Study Session",
+        date: formatSessionDateLabel(item.started_at),
+        duration: formatMinutesLabel(Math.max(1, Number(item.duration_minutes) || 1)),
+        score: `${Number.isFinite(item.focused_pct) ? item.focused_pct : 100}%`,
+        status: "Completed"
+    }));
+
+    merged.sessions = [...recentReal, ...basePeriod.sessions].slice(
+        0,
+        Math.max(maxRecentRows, recentReal.length + 2)
+    );
+
+    return merged;
+}
 
 
 // ======================================
@@ -281,6 +414,7 @@ function updateSessions(data) {
 
 function updateAnalytics(period) {
 
+    currentPeriod = period;
     const data = analyticsData[period];
 
     updateStats(data);
@@ -405,4 +539,51 @@ document.querySelectorAll("[data-page]").forEach(link => {
 // INITIALIZATION
 // ======================================
 
+async function loadAnalyticsWithSavedSessions() {
+    let currentUser = null;
+    try {
+        currentUser = JSON.parse(localStorage.getItem("artovisionUser"));
+    } catch (error) {
+        currentUser = null;
+    }
+
+    const isLoggedIn = Boolean(currentUser && currentUser.nickname);
+
+    // Guest sessions are not saved; keep baseline data only.
+    if (!isLoggedIn) {
+        analyticsData = cloneAnalyticsData(baseAnalyticsData);
+        updateAnalytics(currentPeriod);
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${API_BASE_URL}/api/sessions?user_id=${encodeURIComponent(currentUser.nickname)}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to load saved sessions.");
+        }
+
+        const result = await response.json();
+        const savedItems = result.items || [];
+
+        const now = Date.now();
+        const weekItems = savedItems.filter(item => {
+            if (!item.started_at) return true;
+            return now - new Date(item.started_at).getTime() <= 7 * 24 * 60 * 60 * 1000;
+        });
+
+        analyticsData = {
+            week: buildMergedPeriodData(baseAnalyticsData.week, weekItems, 6),
+            month: buildMergedPeriodData(baseAnalyticsData.month, savedItems, 6)
+        };
+    } catch (error) {
+        analyticsData = cloneAnalyticsData(baseAnalyticsData);
+    }
+
+    updateAnalytics(currentPeriod);
+}
+
 updateAnalytics("week");
+loadAnalyticsWithSavedSessions();

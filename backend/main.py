@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
 from typing import Optional
@@ -476,15 +477,80 @@ def stop_model():
     }
 
 
+def _format_utc_iso(ts_value):
+    if not ts_value:
+        return None
+    if isinstance(ts_value, str):
+        text = ts_value.strip().replace(" ", "T")
+        if not text.endswith("Z") and "+" not in text:
+            text += "Z"
+        return text
+    return str(ts_value)
+
+
+def _parse_utc_timestamp(ts_value):
+    if not ts_value:
+        return None
+    text = str(ts_value).strip().replace("Z", "+00:00")
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 @app.get("/api/sessions")
 def get_sessions(user_id: str = Query(...)):
     with db() as conn:
         rows = conn.execute("""SELECT s.id, s.user_id, s.session_title, s.started_at, s.ended_at,
-            COUNT(d.id) AS detection_count
+            COUNT(d.id) AS detection_count,
+            SUM(CASE WHEN d.status = 'Focused' THEN 1 ELSE 0 END) AS focused_count,
+            SUM(CASE WHEN d.status = 'Distracted' THEN 1 ELSE 0 END) AS distracted_count,
+            SUM(CASE WHEN d.status = 'Drowsy' THEN 1 ELSE 0 END) AS drowsy_count
             FROM sessions s LEFT JOIN detection_events d ON d.session_id = s.id
-            WHERE s.user_id = ? GROUP BY s.id ORDER BY s.started_at DESC""",
+            WHERE s.user_id = ? AND s.is_guest = 0 AND s.ended_at IS NOT NULL
+            GROUP BY s.id ORDER BY s.started_at DESC, s.id DESC""",
             (user_id,)).fetchall()
-    return {"items": [dict(row) for row in rows], "total": len(rows)}
+
+    items = []
+    for row in rows:
+        item = dict(row)
+        start_dt = _parse_utc_timestamp(item["started_at"])
+        end_dt = _parse_utc_timestamp(item["ended_at"])
+
+        duration_seconds = 0
+        if start_dt and end_dt:
+            duration_seconds = max(0, int((end_dt - start_dt).total_seconds()))
+
+        total_det = item["detection_count"] or 0
+        focused_cnt = item["focused_count"] or 0
+        distracted_cnt = item["distracted_count"] or 0
+        drowsy_cnt = item["drowsy_count"] or 0
+
+        if total_det > 0:
+            focused_pct = round((focused_cnt / total_det) * 100)
+            distracted_pct = round((distracted_cnt / total_det) * 100)
+            drowsy_pct = max(0, 100 - focused_pct - distracted_pct)
+        else:
+            focused_pct = 100
+            distracted_pct = 0
+            drowsy_pct = 0
+
+        item["started_at"] = _format_utc_iso(item["started_at"])
+        item["ended_at"] = _format_utc_iso(item["ended_at"])
+        item["duration_seconds"] = duration_seconds
+        item["duration_minutes"] = max(1, round(duration_seconds / 60)) if duration_seconds > 0 else 1
+        item["focused_count"] = focused_cnt
+        item["distracted_count"] = distracted_cnt
+        item["drowsy_count"] = drowsy_cnt
+        item["focused_pct"] = focused_pct
+        item["distracted_pct"] = distracted_pct
+        item["drowsy_pct"] = drowsy_pct
+        items.append(item)
+
+    return {"items": items, "total": len(items)}
 
 
 @app.post("/api/video-frame")

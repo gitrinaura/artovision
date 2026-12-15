@@ -125,6 +125,8 @@ async function stopModelProcess() {
 let modelPollingInterval = null;
 
 let activeSessionId = null;
+let lastDetectionSentAt = 0;
+let lastSentDetectionStatus = null;
 
 // ==============================
 // ADAPTIVE MUSIC RECOMMENDATION
@@ -402,6 +404,8 @@ async function startSession(title) {
         candidateStatusSince = 0;
 
         lastAdaptiveRecommendationAt = 0;
+        lastDetectionSentAt = 0;
+        lastSentDetectionStatus = null;
 
         startModelPolling();
 
@@ -624,6 +628,8 @@ async function endSession() {
     candidateStatusSince = 0;
 
     isFetchingAdaptiveRecommendation = false;
+    lastDetectionSentAt = 0;
+    lastSentDetectionStatus = null;
 
     updateSessionStatus("inactive");
 
@@ -922,6 +928,37 @@ function updateEyeTrackingUI(data) {
     };
 
     const displayStatus = statusMap[status] || status;
+
+    // Record detection events only for saved (logged-in) sessions, never Guest Mode.
+    if (
+        sessionStarted &&
+        !sessionPaused &&
+        activeSessionId !== null &&
+        (displayStatus === "Focused" ||
+            displayStatus === "Distracted" ||
+            displayStatus === "Drowsy")
+    ) {
+        const now = Date.now();
+        const elapsedSinceLast = now - lastDetectionSentAt;
+        const statusChanged = displayStatus !== lastSentDetectionStatus;
+
+        if (elapsedSinceLast >= 3000 || (statusChanged && elapsedSinceLast >= 1000)) {
+            lastDetectionSentAt = now;
+            lastSentDetectionStatus = displayStatus;
+
+            fetch(`${API_BASE_URL}/api/detect`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    session_id: activeSessionId,
+                    status: displayStatus,
+                    confidence: 0.9
+                })
+            }).catch(() => {});
+        }
+    }
 
     if (focusBadge) {
         focusBadge.textContent = displayStatus;

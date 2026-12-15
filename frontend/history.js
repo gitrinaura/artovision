@@ -8,7 +8,9 @@
    SAMPLE SESSION DATA
 ====================================== */
 
-const sessions = [
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+const sampleSessions = [
 
     {
         id: 1,
@@ -95,6 +97,8 @@ const sessions = [
     }
 
 ];
+
+let sessions = [...sampleSessions];
 
 
 /* ======================================
@@ -296,7 +300,7 @@ function renderHistory() {
 function showSessionDetails(sessionId) {
 
     const session = sessions.find(
-        item => item.id === Number(sessionId)
+        item => String(item.id) === String(sessionId)
     );
 
     if (!session) return;
@@ -577,6 +581,87 @@ function syncUserSession() {
 }
 
 
+function mapBackendSessionToHistory(item) {
+
+    const startedAt = item.started_at ? new Date(item.started_at) : new Date();
+    const year = startedAt.getFullYear();
+    const month = String(startedAt.getMonth() + 1).padStart(2, "0");
+    const day = String(startedAt.getDate()).padStart(2, "0");
+
+    const focus = Number.isFinite(item.focused_pct) ? item.focused_pct : 100;
+    const distracted = Number.isFinite(item.distracted_pct) ? item.distracted_pct : 0;
+    const drowsy = Number.isFinite(item.drowsy_pct) ? item.drowsy_pct : 0;
+
+    let status = "Focused";
+    let description = "A live study session recorded with consistent visual attention.";
+
+    if (focus < 65) {
+        status = "Distracted";
+        description = "Multiple visual attention shifts were detected during this live session.";
+    } else if (focus < 80) {
+        status = "Mixed";
+        description = "Visual attention stayed mostly steady with some brief periods of distraction.";
+    }
+
+    return {
+        id: `db-${item.id}`,
+        title: item.session_title || "Study Session",
+        date: `${year}-${month}-${day}`,
+        time: startedAt.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit"
+        }),
+        duration: Math.max(1, Number(item.duration_minutes) || 1),
+        focus,
+        status,
+        focused: focus,
+        distracted,
+        drowsy,
+        description
+    };
+}
+
+async function loadHistoryWithSavedSessions() {
+
+    let currentUser = null;
+    try {
+        currentUser = JSON.parse(localStorage.getItem("artovisionUser"));
+    } catch (error) {
+        currentUser = null;
+    }
+
+    const isLoggedIn = Boolean(currentUser && currentUser.nickname);
+
+    // Guest sessions are temporary and never saved or loaded from backend.
+    if (!isLoggedIn) {
+        sessions = [...sampleSessions];
+        updateSummary();
+        renderHistory();
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${API_BASE_URL}/api/sessions?user_id=${encodeURIComponent(currentUser.nickname)}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to load saved sessions.");
+        }
+
+        const result = await response.json();
+        const savedSessions = (result.items || []).map(mapBackendSessionToHistory);
+
+        sessions = [...savedSessions, ...sampleSessions];
+    } catch (error) {
+        sessions = [...sampleSessions];
+    }
+
+    updateSummary();
+    renderHistory();
+}
+
+
 /* ======================================
    INITIALIZE
 ====================================== */
@@ -584,3 +669,4 @@ function syncUserSession() {
 syncUserSession();
 updateSummary();
 renderHistory();
+loadHistoryWithSavedSessions();
