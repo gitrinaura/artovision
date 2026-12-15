@@ -723,12 +723,6 @@ async function processAdaptiveMusic(status) {
         return;
     }
 
-    // Do not create another recommendation while one is pending
-    // or an adaptive track is currently playing.
-    if (hubState.adaptiveTrack || hubState.adaptivePlaying) {
-        return;
-    }
-
     // Normalize eye tracking status.
     const statusMap = {
         "Focus": "Focused",
@@ -799,6 +793,15 @@ async function processAdaptiveMusic(status) {
 
         const category = categoryMap[normalizedStatus];
 
+        // Skip redundant fetch if the same category is already queued next,
+        // while allowing a different condition (e.g. Drowsy) to replace it.
+        if (
+            hubState.adaptiveTrack &&
+            hubState.adaptiveTrack.track?.category === category
+        ) {
+            return;
+        }
+
         // Get available tracks from backend.
         const response = await fetch(
             `${API_BASE_URL}/api/music?category=${encodeURIComponent(category)}`
@@ -814,12 +817,18 @@ async function processAdaptiveMusic(status) {
             return;
         }
 
-        // Select one random track.
+        // Select one random track (avoid repeating the currently playing track when possible).
+        const currentAudioUrl = hubState.track?.audio || "";
+        const candidates = result.items.filter(
+            item => `${API_BASE_URL}${item.audio_url}` !== currentAudioUrl
+        );
+        const pool = candidates.length > 0 ? candidates : result.items;
+
         const randomIndex = Math.floor(
-            Math.random() * result.items.length
+            Math.random() * pool.length
         );
 
-        const selectedTrack = result.items[randomIndex];
+        const selectedTrack = pool[randomIndex];
 
         // Match backend track with the existing Music Hub track.
         const matchedTrack = musicHub.findMatchingTrack({

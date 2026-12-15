@@ -448,7 +448,7 @@
     }
 
     
-    function nextTrack(autoPlay = true, allowAdaptiveWait = false) {
+    function nextTrack(autoPlay = true) {
 
         // Priority 1: Manual Queue
         if (state.queue.length > 0) {
@@ -490,16 +490,7 @@
             return;
         }
 
-        // No pending recommendation: wait for a new adaptive pick.
-        if (allowAdaptiveWait && state.adaptiveEnabled && state.adaptivePlaying) {
-            state.waitingForAdaptive = true;
-            state.adaptivePlaying = false;
-
-            notify("adaptive-waiting");
-            return;
-        }
-
-        // Priority 3: Continue current playlist
+        // Priority 3: Continue current playlist so playback keeps going
         state.adaptivePlaying = false;
         state.waitingForAdaptive = false;
 
@@ -623,7 +614,7 @@
     });
 
     audio.addEventListener("ended", () => {
-        nextTrack(true, true);
+        nextTrack(true);
     });
 
     audio.addEventListener("error", () => {
