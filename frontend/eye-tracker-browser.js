@@ -624,11 +624,8 @@
             const fileset = await FilesetResolver.forVisionTasks(VISION_WASM_URL);
             const modelUrl = `${apiBaseUrl}/model/weights/face_landmarker.task`;
 
-            landmarker = await FaceLandmarker.createFromOptions(fileset, {
-                baseOptions: {
-                    modelAssetPath: modelUrl,
-                    delegate: "GPU"
-                },
+            const baseOptions = { modelAssetPath: modelUrl };
+            const commonOptions = {
                 runningMode: "VIDEO",
                 numFaces: 1,
                 minFaceDetectionConfidence: 0.5,
@@ -636,7 +633,19 @@
                 minTrackingConfidence: 0.5,
                 outputFaceBlendshapes: false,
                 outputFacialTransformationMatrixes: false
-            });
+            };
+
+            try {
+                landmarker = await FaceLandmarker.createFromOptions(fileset, {
+                    baseOptions: { ...baseOptions, delegate: "GPU" },
+                    ...commonOptions
+                });
+            } catch (gpuError) {
+                landmarker = await FaceLandmarker.createFromOptions(fileset, {
+                    baseOptions: { ...baseOptions, delegate: "CPU" },
+                    ...commonOptions
+                });
+            }
 
             return landmarker;
         })().catch(error => {

@@ -46,6 +46,14 @@ function showPage(page) {
         if (targetFrame.title) {
             document.title = `ARTOVISION — ${targetFrame.title}`;
         }
+        try {
+            const targetOrigin =
+                window.location.origin === "null" ? "*" : window.location.origin;
+            targetFrame.contentWindow?.postMessage(
+                { type: "artovision:refresh", page },
+                targetOrigin
+            );
+        } catch (error) {}
     }
 }
 

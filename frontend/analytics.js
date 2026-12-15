@@ -590,3 +590,9 @@ async function loadAnalyticsWithSavedSessions() {
 
 updateAnalytics("week");
 loadAnalyticsWithSavedSessions();
+
+window.addEventListener("message", event => {
+    if (event.data?.type === "artovision:refresh") {
+        loadAnalyticsWithSavedSessions();
+    }
+});

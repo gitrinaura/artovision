@@ -673,3 +673,9 @@ syncUserSession();
 updateSummary();
 renderHistory();
 loadHistoryWithSavedSessions();
+
+window.addEventListener("message", event => {
+    if (event.data?.type === "artovision:refresh") {
+        loadHistoryWithSavedSessions();
+    }
+});

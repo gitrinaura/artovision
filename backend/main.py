@@ -715,7 +715,8 @@ def get_sessions(user_id: str = Query(...)):
             SUM(CASE WHEN d.status = 'Drowsy' THEN 1 ELSE 0 END) AS drowsy_count
             FROM sessions s LEFT JOIN detection_events d ON d.session_id = s.id
             WHERE s.user_id = ? AND s.is_guest = 0 AND s.ended_at IS NOT NULL
-            GROUP BY s.id ORDER BY s.started_at DESC, s.id DESC""",
+            GROUP BY s.id, s.user_id, s.session_title, s.started_at, s.ended_at
+            ORDER BY s.started_at DESC, s.id DESC""",
             (user_id,)).fetchall()
 
     items = []

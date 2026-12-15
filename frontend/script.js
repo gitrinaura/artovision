@@ -225,6 +225,12 @@ async function syncDashboardStats() {
 
 syncDashboardStats();
 
+window.addEventListener("message", event => {
+    if (event.data?.type === "artovision:refresh") {
+        syncDashboardStats();
+    }
+});
+
 // Apply saved dark mode preference
 try {
     const savedSettings = JSON.parse(localStorage.getItem("artovisionSettings"));
