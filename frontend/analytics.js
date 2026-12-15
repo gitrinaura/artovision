@@ -2,7 +2,10 @@
 // ARTOVISION - FOCUS ANALYTICS
 // ======================================
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL =
+    window.location.port === "5500" || window.location.port === "5501"
+        ? "http://127.0.0.1:8000"
+        : window.location.origin;
 
 // DUMMY DATA (Baseline)
 

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: artovision
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: artovision-db
+          property: connectionString
+
+databases:
+  - name: artovision-db
+    plan: free

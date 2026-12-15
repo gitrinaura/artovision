@@ -7,7 +7,10 @@
 // ======================================
 
 (() => {
-    const API_BASE_URL = "http://127.0.0.1:8000";
+    const API_BASE_URL =
+        window.location.port === "5500" || window.location.port === "5501"
+            ? "http://127.0.0.1:8000"
+            : window.location.origin;
     const SELECTED_TRACK_KEY = "artovisionSelectedTrack";
     const FAVORITES_KEY = "artovisionMusicFavorites";
     const VOLUME_KEY = "artovisionMusicVolume";

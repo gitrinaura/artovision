@@ -1,44 +1,16 @@
 
 // ARTOVISION - AUTHENTICATION
-// FRONTEND PROTOTYPE ONLY
-const USERS_KEY = "artovisionUsers";
+// BACKEND DATABASE + SESSION STORAGE
 const SESSION_KEY = "artovisionUser";
+const API_BASE_URL =
+    window.location.port === "5500" || window.location.port === "5501"
+        ? "http://127.0.0.1:8000"
+        : window.location.origin;
 
 function getReturnPage() {
     const returnTo = sessionStorage.getItem("artovisionReturnTo");
     sessionStorage.removeItem("artovisionReturnTo");
     return returnTo === "app.html" ? "app.html" : "index.html";
-}
-
-// GET REGISTERED USERS
-function getUsers() {
-    try {
-        return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-    } catch (error) {
-        return [];
-    }
-}
-
-// SAVE REGISTERED USERS
-function saveUsers(users) {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-// HASH PASSWORD FOR DEMO
-async function hashPassword(password) {
-    if (!crypto.subtle) {
-        throw new Error(
-            "Secure password hashing is unavailable. Please use Live Server or HTTPS."
-        );
-    }
-
-    const encoder = new TextEncoder();
-    const data = encoder.encode(password);
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-
-    return Array.from(new Uint8Array(hashBuffer))
-        .map(byte => byte.toString(16).padStart(2, "0"))
-        .join("");
 }
 
 // SHOW MESSAGE
@@ -105,43 +77,28 @@ if (signupForm) {
             return;
         }
 
-        const users = getUsers();
-
-        // CHECK DUPLICATE NICKNAME
-        const nicknameExists = users.some(user =>
-            user.nickname.toLowerCase() === nickname.toLowerCase()
-        );
-
-        if (nicknameExists) {
-            showAuthMessage(
-                message,
-                "This nickname is already taken. Please choose another one.",
-                "error"
-            );
-            return;
-        }
-
         try {
-            const passwordHash = await hashPassword(password);
+            const response = await fetch(`${API_BASE_URL}/api/auth/signup`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ nickname, password })
+            });
 
-            const newUser = {
-                user_id: crypto.randomUUID
-                    ? crypto.randomUUID()
-                    : `user_${Date.now()}`,
-                nickname: nickname,
-                password_hash: passwordHash,
-                created_at: new Date().toISOString()
-            };
-
-            users.push(newUser);
-            saveUsers(users);
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(
+                    result.detail || "Unable to create account. Please try again."
+                );
+            }
 
             // CREATE LOGIN SESSION
             localStorage.setItem(
                 SESSION_KEY,
                 JSON.stringify({
-                    user_id: newUser.user_id,
-                    nickname: newUser.nickname
+                    user_id: result.user_id,
+                    nickname: result.nickname
                 })
             );
 
@@ -185,40 +142,37 @@ if (loginForm) {
 
         const message = document.getElementById("loginMessage");
 
-        const users = getUsers();
-
-        // FIND USER
-        const user = users.find(item =>
-            item.nickname.toLowerCase() === nickname.toLowerCase()
-        );
-
-        if (!user) {
+        if (!nickname || !password) {
             showAuthMessage(
                 message,
-                "Account not found. Please check your nickname or create an account.",
+                "Please enter your nickname and password.",
                 "error"
             );
             return;
         }
 
         try {
-            const passwordHash = await hashPassword(password);
+            const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ nickname, password })
+            });
 
-            if (passwordHash !== user.password_hash) {
-                showAuthMessage(
-                    message,
-                    "Incorrect password. Please try again.",
-                    "error"
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(
+                    result.detail || "Unable to log in. Please try again."
                 );
-                return;
             }
 
             // CREATE LOGIN SESSION
             localStorage.setItem(
                 SESSION_KEY,
                 JSON.stringify({
-                    user_id: user.user_id,
-                    nickname: user.nickname
+                    user_id: result.user_id,
+                    nickname: result.nickname
                 })
             );
 

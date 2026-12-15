@@ -163,9 +163,14 @@ async function syncDashboardStats() {
     const cards = statsSection.querySelectorAll(".stat-card");
     if (cards.length < 2) return;
 
+    const API_BASE_URL =
+        window.location.port === "5500" || window.location.port === "5501"
+            ? "http://127.0.0.1:8000"
+            : window.location.origin;
+
     try {
         const response = await fetch(
-            `http://127.0.0.1:8000/api/sessions?user_id=${encodeURIComponent(currentUser.nickname)}`
+            `${API_BASE_URL}/api/sessions?user_id=${encodeURIComponent(currentUser.nickname)}`
         );
         if (!response.ok) return;
 

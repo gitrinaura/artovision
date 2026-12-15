@@ -1,27 +1,46 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import hashlib
+import hmac
+import os
 from pathlib import Path
+import re
+import secrets
 import sqlite3
 from typing import Optional
+import uuid
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
-
-import asyncio
-from fastapi.responses import StreamingResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 from urllib.parse import quote
 
+import asyncio
 import subprocess
 import sys
 import signal
 import time
 
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None
+    dict_row = None
+
 DB_PATH = Path(__file__).resolve().parent / "artovision.db"
+RAW_DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if RAW_DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql://" + RAW_DATABASE_URL[len("postgres://"):]
+else:
+    DATABASE_URL = RAW_DATABASE_URL
 
 # MODEL CONFIGURATION
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+MODEL_WEIGHTS_DIR = PROJECT_ROOT / "model" / "weights"
 
 MODEL_SCRIPT = (
     PROJECT_ROOT
@@ -72,10 +91,64 @@ def stop_model_process():
     finally:
         model_process = None
 
+class DBWrapper:
+    def __init__(self, conn, is_postgres=False):
+        self._conn = conn
+        self.is_postgres = is_postgres
+
+    def execute(self, sql, params=()):
+        if self.is_postgres:
+            sql = sql.replace("?", "%s")
+        return self._conn.execute(sql, params)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            if exc_type is None:
+                self._conn.commit()
+            else:
+                self._conn.rollback()
+        finally:
+            self._conn.close()
+
+
 def db():
+    if DATABASE_URL:
+        if psycopg is None:
+            raise RuntimeError("psycopg is required when DATABASE_URL is set.")
+        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        return DBWrapper(conn, is_postgres=True)
+
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    return conn
+    return DBWrapper(conn, is_postgres=False)
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        100_000,
+    ).hex()
+    return f"pbkdf2${salt}${digest}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    parts = str(stored_hash or "").split("$")
+    if len(parts) != 3 or parts[0] != "pbkdf2":
+        return False
+    _, salt, expected_digest = parts
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        100_000,
+    ).hex()
+    return hmac.compare_digest(digest, expected_digest)
 
 
 def sync_music_tracks():
@@ -163,34 +236,44 @@ def sync_music_tracks():
 
 
 def init_db():
+    is_pg = bool(DATABASE_URL)
+    pk_def = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    real_def = "DOUBLE PRECISION" if is_pg else "REAL"
+
     with db() as conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS music_tracks (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        conn.execute(f"""CREATE TABLE IF NOT EXISTS users (
+            id {pk_def},
+            user_id TEXT UNIQUE NOT NULL,
+            nickname TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+        conn.execute(f"""CREATE TABLE IF NOT EXISTS music_tracks (
+            id {pk_def},
             title TEXT NOT NULL, artist TEXT NOT NULL, category TEXT NOT NULL,
             duration_seconds INTEGER, audio_url TEXT, cover_url TEXT,
             is_active INTEGER NOT NULL DEFAULT 1
         )""")
-        conn.execute("""CREATE TABLE IF NOT EXISTS sessions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, session_title TEXT NOT NULL DEFAULT 'Study Session',
+        conn.execute(f"""CREATE TABLE IF NOT EXISTS sessions (
+            id {pk_def}, user_id TEXT, session_title TEXT NOT NULL DEFAULT 'Study Session',
             started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             ended_at TEXT, is_guest INTEGER NOT NULL DEFAULT 0
         )""")
-        # Check and update existing sessions table
-        columns = [
-            row["name"]
-            for row in conn.execute(
-                "PRAGMA table_info(sessions)"
-            ).fetchall()
-        ]
 
-        if "session_title" not in columns:
-            conn.execute("""
-                ALTER TABLE sessions
-                ADD COLUMN session_title TEXT NOT NULL DEFAULT 'Study Session'
-            """)
-        conn.execute("""CREATE TABLE IF NOT EXISTS detection_events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER,
-            status TEXT NOT NULL, confidence REAL NOT NULL,
+        if not is_pg:
+            columns = [
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(sessions)").fetchall()
+            ]
+            if "session_title" not in columns:
+                conn.execute("""
+                    ALTER TABLE sessions
+                    ADD COLUMN session_title TEXT NOT NULL DEFAULT 'Study Session'
+                """)
+
+        conn.execute(f"""CREATE TABLE IF NOT EXISTS detection_events (
+            id {pk_def}, session_id INTEGER,
+            status TEXT NOT NULL, confidence {real_def} NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(session_id) REFERENCES sessions(id)
         )""")
@@ -215,6 +298,7 @@ app.add_middleware(
         "http://127.0.0.1:5501", "http://localhost:5501",
         "http://127.0.0.1:8000", "http://localhost:8000",
     ],
+    allow_origin_regex=r"https://.*\.onrender\.com",
     allow_credentials=True, allow_methods=["*"], allow_headers=["*"],
 )
 
@@ -269,6 +353,113 @@ class SessionStartInput(BaseModel):
         max_length=100
     )
 
+
+class AuthInput(BaseModel):
+    nickname: str = Field(min_length=3, max_length=20)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class ProfileUpdateInput(BaseModel):
+    user_id: str = Field(min_length=1, max_length=100)
+    nickname: str = Field(min_length=3, max_length=20)
+
+
+NICKNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_]{3,20}$")
+
+
+@app.post("/api/auth/signup")
+def signup_user(payload: AuthInput):
+    nickname = payload.nickname.strip()
+    if not NICKNAME_PATTERN.match(nickname):
+        raise HTTPException(
+            400,
+            "Nickname must be 3-20 characters and contain only letters, numbers, or underscores.",
+        )
+    if len(payload.password) < 8:
+        raise HTTPException(400, "Password must contain at least 8 characters.")
+
+    with db() as conn:
+        existing = conn.execute(
+            "SELECT id FROM users WHERE LOWER(nickname) = LOWER(?)",
+            (nickname,),
+        ).fetchone()
+        if existing:
+            raise HTTPException(
+                409,
+                "This nickname is already taken. Please choose another one.",
+            )
+
+        uid = str(uuid.uuid4())
+        pw_hash = hash_password(payload.password)
+        conn.execute(
+            "INSERT INTO users (user_id, nickname, password_hash) VALUES (?, ?, ?)",
+            (uid, nickname, pw_hash),
+        )
+
+    return {"user_id": uid, "nickname": nickname}
+
+
+@app.post("/api/auth/login")
+def login_user(payload: AuthInput):
+    nickname = payload.nickname.strip()
+    with db() as conn:
+        user = conn.execute(
+            "SELECT user_id, nickname, password_hash FROM users WHERE LOWER(nickname) = LOWER(?)",
+            (nickname,),
+        ).fetchone()
+
+    if not user:
+        raise HTTPException(
+            404,
+            "Account not found. Please check your nickname or create an account.",
+        )
+
+    if not verify_password(payload.password, user["password_hash"]):
+        raise HTTPException(401, "Incorrect password. Please try again.")
+
+    return {"user_id": user["user_id"], "nickname": user["nickname"]}
+
+
+@app.patch("/api/auth/profile")
+def update_user_profile(payload: ProfileUpdateInput):
+    nickname = payload.nickname.strip()
+    if not NICKNAME_PATTERN.match(nickname):
+        raise HTTPException(
+            400,
+            "Use 3-20 characters: letters, numbers, or underscores.",
+        )
+
+    with db() as conn:
+        current = conn.execute(
+            "SELECT user_id, nickname FROM users WHERE user_id = ?",
+            (payload.user_id,),
+        ).fetchone()
+        if not current:
+            raise HTTPException(404, "User account not found.")
+
+        duplicate = conn.execute(
+            "SELECT id FROM users WHERE user_id != ? AND LOWER(nickname) = LOWER(?)",
+            (payload.user_id, nickname),
+        ).fetchone()
+        if duplicate:
+            raise HTTPException(
+                409,
+                "This nickname is already taken. Please choose another one.",
+            )
+
+        old_nickname = current["nickname"]
+        conn.execute(
+            "UPDATE users SET nickname = ? WHERE user_id = ?",
+            (nickname, payload.user_id),
+        )
+        if old_nickname != nickname:
+            conn.execute(
+                "UPDATE sessions SET user_id = ? WHERE is_guest = 0 AND user_id = ?",
+                (nickname, old_nickname),
+            )
+
+    return {"user_id": payload.user_id, "nickname": nickname}
+
 RECOMMENDATION_CATEGORY = {
     "Focused": "Ambient",
     "Distracted": "Focus",
@@ -292,10 +483,6 @@ def choose_recommendation(status: str):
                 audio_url, cover_url FROM music_tracks
                 WHERE is_active = 1 ORDER BY RANDOM() LIMIT 1""").fetchone()
     return track_dict(row)
-
-@app.get("/")
-def root():
-    return {"message": "ARTOVISION Backend is running", "docs": "/docs"}
 
 @app.get("/api/health")
 def health():
@@ -326,14 +513,24 @@ def start_session(payload: SessionStartInput):
     if not payload.user_id:
         raise HTTPException(400, "user_id is required for a saved session.")
     with db() as conn:
-        cur = conn.execute(
-            """
-            INSERT INTO sessions (user_id, is_guest, session_title)
-            VALUES (?, 0, ?)
-            """,
-            (payload.user_id, payload.session_title.strip())
-        )
-        session_id = cur.lastrowid
+        if conn.is_postgres:
+            session_id = conn.execute(
+                """
+                INSERT INTO sessions (user_id, is_guest, session_title)
+                VALUES (?, 0, ?)
+                RETURNING id
+                """,
+                (payload.user_id, payload.session_title.strip()),
+            ).fetchone()["id"]
+        else:
+            cur = conn.execute(
+                """
+                INSERT INTO sessions (user_id, is_guest, session_title)
+                VALUES (?, 0, ?)
+                """,
+                (payload.user_id, payload.session_title.strip()),
+            )
+            session_id = cur.lastrowid
     return {"session_id": session_id, "saved": True, "message": "Session started."}
 
 @app.post("/api/sessions/{session_id}/end")
@@ -480,18 +677,25 @@ def stop_model():
 def _format_utc_iso(ts_value):
     if not ts_value:
         return None
-    if isinstance(ts_value, str):
-        text = ts_value.strip().replace(" ", "T")
-        if not text.endswith("Z") and "+" not in text:
-            text += "Z"
-        return text
-    return str(ts_value)
+    if isinstance(ts_value, datetime):
+        dt = ts_value if ts_value.tzinfo else ts_value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    text = str(ts_value).strip().replace(" ", "T")
+    if text.endswith("+00"):
+        text += ":00"
+    if not text.endswith("Z") and "+" not in text:
+        text += "Z"
+    return text
 
 
 def _parse_utc_timestamp(ts_value):
     if not ts_value:
         return None
+    if isinstance(ts_value, datetime):
+        return ts_value if ts_value.tzinfo else ts_value.replace(tzinfo=timezone.utc)
     text = str(ts_value).strip().replace("Z", "+00:00")
+    if text.endswith("+00"):
+        text += ":00"
     try:
         dt = datetime.fromisoformat(text)
     except ValueError:
@@ -524,10 +728,10 @@ def get_sessions(user_id: str = Query(...)):
         if start_dt and end_dt:
             duration_seconds = max(0, int((end_dt - start_dt).total_seconds()))
 
-        total_det = item["detection_count"] or 0
-        focused_cnt = item["focused_count"] or 0
-        distracted_cnt = item["distracted_count"] or 0
-        drowsy_cnt = item["drowsy_count"] or 0
+        total_det = int(item["detection_count"] or 0)
+        focused_cnt = int(item["focused_count"] or 0)
+        distracted_cnt = int(item["distracted_count"] or 0)
+        drowsy_cnt = int(item["drowsy_count"] or 0)
 
         if total_det > 0:
             focused_pct = round((focused_cnt / total_det) * 100)
@@ -585,4 +789,24 @@ async def video_stream():
     return StreamingResponse(
         generate_frames(),
         media_type="multipart/x-mixed-replace; boundary=frame"
+    )
+
+
+@app.get("/")
+def serve_app_entry():
+    return RedirectResponse(url="/app.html")
+
+
+if MODEL_WEIGHTS_DIR.exists():
+    app.mount(
+        "/model/weights",
+        StaticFiles(directory=MODEL_WEIGHTS_DIR),
+        name="model-weights",
+    )
+
+if FRONTEND_DIR.exists():
+    app.mount(
+        "/",
+        StaticFiles(directory=FRONTEND_DIR, html=True),
+        name="frontend",
     )

@@ -53,7 +53,10 @@ let sessionPaused = false;
 let isStartingSession = false;
 let currentSessionTitle = "";
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL =
+    window.location.port === "5500" || window.location.port === "5501"
+        ? "http://127.0.0.1:8000"
+        : window.location.origin;
 
 
 function getMusicHub() {
@@ -84,42 +87,19 @@ function getMusicHub() {
 
 
 async function startModelProcess() {
-    const response = await fetch(
-        `${API_BASE_URL}/api/model/start`,
-        {
-            method: "POST"
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            result.detail || "Failed to start eye tracking model."
-        );
+    if (!window.artovisionBrowserTracker) {
+        throw new Error("Browser eye tracker is not loaded.");
     }
-
-    return result;
+    await window.artovisionBrowserTracker.ensureLandmarker(API_BASE_URL);
+    return { success: true };
 }
 
 
 async function stopModelProcess() {
-    const response = await fetch(
-        `${API_BASE_URL}/api/model/stop`,
-        {
-            method: "POST"
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            result.detail || "Failed to stop eye tracking model."
-        );
+    if (window.artovisionBrowserTracker) {
+        window.artovisionBrowserTracker.stopTracking();
     }
-
-    return result;
+    return { success: true };
 }
 
 let modelPollingInterval = null;
@@ -162,30 +142,44 @@ function showToast(message) {
 }
 
 // ==============================
-// CAMERA STREAM
+// CAMERA STREAM (BROWSER WEBCAM)
 // ==============================
 
-function startCameraStream() {
+async function startCameraStream() {
 
-    video.src = `${API_BASE_URL}/api/video-stream?t=${Date.now()}`;
+    if (!window.artovisionBrowserTracker) {
+        throw new Error("Browser camera module is unavailable.");
+    }
 
-    cameraContainer.classList.add("camera-active");
+    try {
+        await window.artovisionBrowserTracker.startCamera(video);
 
-    cameraMessage.textContent = "Camera connected";
+        cameraContainer.classList.add("camera-active");
 
-    cameraSubMessage.textContent =
-        "Live camera preview is active";
+        cameraMessage.textContent = "Camera connected";
 
-    cameraToggleBtn.textContent = "Disable";
+        cameraSubMessage.textContent =
+            "Live camera preview is active";
 
-    showToast("Camera stream connected!");
+        cameraToggleBtn.textContent = "Disable";
+
+        showToast("Camera connected!");
+    } catch (error) {
+        stopCameraStream();
+        throw new Error(
+            error.message || "Camera access denied or unavailable."
+        );
+    }
 
 }
 
 function stopCameraStream() {
 
-    video.src = "";
-    video.removeAttribute("src");
+    if (window.artovisionBrowserTracker) {
+        window.artovisionBrowserTracker.stopCamera(video);
+    } else if (video) {
+        video.srcObject = null;
+    }
 
     cameraContainer.classList.remove("camera-active");
 
@@ -204,7 +198,9 @@ function stopCameraStream() {
 
 enableCameraBtn.addEventListener("click", () => {
 
-    startCameraStream();
+    startCameraStream().catch(error => {
+        showToast(error.message || "Unable to connect camera.");
+    });
 
 });
 
@@ -215,10 +211,12 @@ cameraToggleBtn.addEventListener("click", () => {
         return;
     }
 
-    if (video.getAttribute("src")) {
+    if (video.srcObject) {
         stopCameraStream();
     } else {
-        startCameraStream();
+        startCameraStream().catch(error => {
+            showToast(error.message || "Unable to connect camera.");
+        });
     }
 
 });
@@ -359,7 +357,12 @@ async function startSession(title) {
             currentUser && currentUser.nickname
         );
 
-        // 2. Create session in backend
+        // 2. Connect browser webcam & load MediaPipe Face Landmarker
+        await startCameraStream();
+        await startModelProcess();
+        modelStarted = true;
+
+        // 3. Create session in backend
         activeSessionId = null;
 
         const response = await fetch(
@@ -386,13 +389,6 @@ async function startSession(title) {
 
         const result = await response.json();
         activeSessionId = result.session_id;
-
-        // 3. Start Python eye tracking model
-        await startModelProcess();
-        modelStarted = true;
-
-        // 4. Connect to Python camera stream
-        startCameraStream();
 
         // 5. Start local session
         currentSessionTitle = sessionTitle;
@@ -508,7 +504,9 @@ function togglePause() {
         sessionPaused = true;
 
         stopTimer();
-        stopModelPolling();
+        if (window.artovisionBrowserTracker) {
+            window.artovisionBrowserTracker.pauseTracking();
+        }
 
         updateSessionStatus("paused");
 
@@ -533,33 +531,39 @@ function togglePause() {
 
     } else {
 
-        startCameraStream();
+        startCameraStream()
+            .then(() => {
+                sessionPaused = false;
 
-        sessionPaused = false;
+                startTimer();
+                if (window.artovisionBrowserTracker) {
+                    window.artovisionBrowserTracker.resumeTracking();
+                }
 
-        startTimer();
-        startModelPolling();
+                updateSessionStatus("active");
 
-        updateSessionStatus("active");
+                pauseBtn.textContent = "Ⅱ Pause";
 
-        pauseBtn.textContent = "Ⅱ Pause";
+                document.getElementById("focusBadge").textContent = "Active";
 
-        document.getElementById("focusBadge").textContent = "Active";
+                document.getElementById("focusTitle").textContent =
+                    "Monitoring preview";
 
-        document.getElementById("focusTitle").textContent =
-            "Monitoring preview";
+                if (sessionSubtitleDisplay) {
+                    sessionSubtitleDisplay.textContent =
+                        "Session in progress. Stay present and keep your pace.";
+                }
 
-        if (sessionSubtitleDisplay) {
-            sessionSubtitleDisplay.textContent =
-                "Session in progress. Stay present and keep your pace.";
-        }
+                if (!musicHub || !musicHub.getState().track) {
+                    document.getElementById("musicStatus").innerHTML =
+                        '<span class="pulse-dot"></span> Monitoring active';
+                }
 
-        if (!musicHub || !musicHub.getState().track) {
-            document.getElementById("musicStatus").innerHTML =
-                '<span class="pulse-dot"></span> Monitoring active';
-        }
-
-        showToast("Welcome back! Session resumed.");
+                showToast("Welcome back! Session resumed.");
+            })
+            .catch(error => {
+                showToast(error.message || "Unable to resume camera.");
+            });
 
     }
 
@@ -1015,21 +1019,18 @@ function updateEyeTrackingUI(data) {
 
 function startModelPolling() {
 
-    if (modelPollingInterval) return;
+    if (!window.artovisionBrowserTracker) return;
 
-    fetchLatestModelOutput();
-
-    modelPollingInterval = setInterval(
-        fetchLatestModelOutput,
-        1000
-    );
+    window.artovisionBrowserTracker.startTracking(video, data => {
+        if (!sessionStarted || sessionPaused) return;
+        updateEyeTrackingUI(data);
+    });
 }
 
 function stopModelPolling() {
 
-    if (modelPollingInterval) {
-        clearInterval(modelPollingInterval);
-        modelPollingInterval = null;
+    if (window.artovisionBrowserTracker) {
+        window.artovisionBrowserTracker.stopTracking();
     }
 }
 
@@ -1196,13 +1197,10 @@ window.addEventListener("beforeunload", () => {
     }
 
     if (sessionStarted) {
-        if (navigator.sendBeacon) {
-            navigator.sendBeacon(`${API_BASE_URL}/api/model/stop`);
-            if (activeSessionId !== null) {
-                navigator.sendBeacon(
-                    `${API_BASE_URL}/api/sessions/${activeSessionId}/end`
-                );
-            }
+        if (navigator.sendBeacon && activeSessionId !== null) {
+            navigator.sendBeacon(
+                `${API_BASE_URL}/api/sessions/${activeSessionId}/end`
+            );
         }
     }
 

@@ -136,19 +136,16 @@ function saveSettings() {
 }
 
 
+const API_BASE_URL =
+    window.location.port === "5500" || window.location.port === "5501"
+        ? "http://127.0.0.1:8000"
+        : window.location.origin;
+
 function getLoggedInUser() {
     try {
         return JSON.parse(localStorage.getItem("artovisionUser"));
     } catch (error) {
         return null;
-    }
-}
-
-function getRegisteredUsers() {
-    try {
-        return JSON.parse(localStorage.getItem("artovisionUsers")) || [];
-    } catch (error) {
-        return [];
     }
 }
 
@@ -248,7 +245,7 @@ function loadSettings() {
    ACCOUNT SETTINGS
 ====================================== */
 
-document.getElementById("saveProfileButton").addEventListener("click", () => {
+document.getElementById("saveProfileButton").addEventListener("click", async () => {
 
     const nickname = nicknameInput.value.trim();
 
@@ -271,30 +268,37 @@ document.getElementById("saveProfileButton").addEventListener("click", () => {
     }
 
     const loggedInUser = getLoggedInUser();
-    const users = getRegisteredUsers();
 
-    if (loggedInUser) {
-        const duplicate = users.some(user =>
-            user.user_id !== loggedInUser.user_id &&
-            user.nickname.toLowerCase() === nickname.toLowerCase()
-        );
+    if (loggedInUser && loggedInUser.user_id) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    user_id: loggedInUser.user_id,
+                    nickname
+                })
+            });
 
-        if (duplicate) {
-            showToast("This nickname is already taken. Please choose another one.");
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                showToast(result.detail || "Unable to update profile.");
+                return;
+            }
+
+            localStorage.setItem(
+                "artovisionUser",
+                JSON.stringify({
+                    user_id: result.user_id,
+                    nickname: result.nickname
+                })
+            );
+        } catch (error) {
+            showToast("Unable to connect to server to update profile.");
             return;
         }
-
-        const updatedUsers = users.map(user =>
-            user.user_id === loggedInUser.user_id
-                ? { ...user, nickname }
-                : user
-        );
-
-        localStorage.setItem("artovisionUsers", JSON.stringify(updatedUsers));
-        localStorage.setItem(
-            "artovisionUser",
-            JSON.stringify({ ...loggedInUser, nickname })
-        );
     }
 
     userSettings.nickname = nickname;
